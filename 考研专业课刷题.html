@@ -639,6 +639,48 @@
     .star-help { margin: 6px 0 0; font-size: 12px; line-height: 1.65; color: var(--muted); }
     .repeat-badge { display:inline-flex; align-items:center; border-radius:999px; padding:4px 9px; font-size:12px; font-weight:800; background:#f6ffed; color:#237804; border:1px solid #b7eb8f; }
     .repeat-badge.zero { background:#f5f5f5; color:#8c8c8c; border-color:#d9d9d9; }
+
+    .recite-workspace { display:grid; grid-template-columns:260px minmax(0,1fr); gap:14px; align-items:start; }
+    .recite-workspace.outline-collapsed { grid-template-columns:0 minmax(0,1fr); }
+    .recite-outline { border:1px solid var(--line); border-radius:14px; background:#f8fafc; overflow:hidden; }
+    .recite-workspace.outline-collapsed .recite-outline { display:none; }
+    .outline-head { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); background:#fff; }
+    .outline-head b { font-size:14px; }
+    .outline-list { max-height:620px; overflow:auto; padding:8px; }
+    .outline-empty { color:var(--muted); font-size:13px; padding:10px; line-height:1.6; }
+    .outline-group { margin-bottom:8px; border:1px solid #e6ebf2; border-radius:10px; background:#fff; overflow:hidden; }
+    .outline-group-head { width:100%; border:0; background:#f8fafc; padding:9px 10px; display:flex; justify-content:space-between; gap:6px; align-items:center; cursor:pointer; font-weight:800; font-size:13px; text-align:left; }
+    .outline-group-head small { color:var(--muted); font-weight:700; }
+    .outline-items { padding:4px 6px 7px; }
+    .outline-item { width:100%; border:0; background:transparent; border-radius:8px; padding:7px 9px; display:flex; justify-content:space-between; gap:6px; align-items:flex-start; cursor:pointer; color:#475569; font-size:12px; line-height:1.55; text-align:left; }
+    .outline-item:hover { background:#eef2ff; color:var(--brand); }
+    .outline-item.active { background:var(--brand); color:#fff; }
+    .outline-item span:first-child { flex:1; min-width:0; }
+    .outline-item span:last-child { flex:0 0 auto; color:inherit; opacity:.75; font-size:11px; }
+    .recite-main { min-width:0; }
+    .recite-mobile-nav { display:none; }
+    .recite-page { border:1px solid var(--line); border-radius:16px; background:#fff; padding:20px 22px; min-height:440px; }
+    .recite-page-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--line); }
+    .recite-year { display:inline-flex; align-items:center; gap:5px; color:var(--muted); font-size:12px; background:#f8fafc; border:1px solid var(--line); border-radius:999px; padding:4px 9px; font-weight:700; }
+    .recite-page-title { flex:1; min-width:180px; font-size:18px; font-weight:800; color:var(--ink); line-height:1.45; }
+    .recite-page-body { padding:18px 0 12px; }
+    .recite-page-body .stem { font-size:16px; line-height:1.9; margin:0; }
+    .recite-answer-panel { margin-top:14px; padding:12px 14px; border-radius:12px; background:#f8fafc; border:1px solid #e6ebf2; }
+    .recite-answer-title { font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px; }
+    .recite-answer-panel.hidden { display:none; }
+    .recite-page-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--line); }
+    .recite-page-count { font-size:13px; color:var(--muted); font-weight:700; }
+
+    @media (max-width: 880px) {
+      .recite-workspace,
+      .recite-workspace.outline-collapsed { grid-template-columns:1fr; }
+      .recite-workspace:not(.outline-collapsed) .recite-outline { max-height:300px; }
+      .recite-workspace.outline-collapsed .recite-outline { display:none; }
+      .recite-page { padding:16px; min-height:360px; }
+      .recite-mobile-nav { display:flex; gap:8px; margin-bottom:10px; }
+      .recite-mobile-nav .btn { flex:1; }
+      .recite-page-title { font-size:16px; }
+    }
   </style>
 </head>
 <body>
@@ -784,9 +826,16 @@
           <div class="card">
             <div class="q-head">
               <h2 style="margin:0" id="reciteTitle">背题板 · 模拟题</h2>
-              <button class="btn small" id="hideAnswersBtn">隐藏答案</button>
+              <div class="actions" style="margin-top:0">
+                <button class="btn small" id="outlineToggleBtn">收起总览</button>
+                <button class="btn small" id="hideAnswersBtn">隐藏答案</button>
+              </div>
             </div>
-            <div id="reciteList"></div>
+            <div class="recite-mobile-nav">
+              <button class="btn small" id="recitePrevTop">上一题</button>
+              <button class="btn small" id="reciteNextTop">下一题</button>
+            </div>
+            <div id="reciteList" class="recite-workspace"></div>
           </div>
         </section>
 
@@ -11924,6 +11973,7 @@ const MEM_STORE = {};
     function emptyState() {
       return {
         view: "home",
+        outlineCollapsed: window.innerWidth <= 880,
         module: "mock",
         homePanel: "root",
         chapter: "全部",
@@ -11935,6 +11985,9 @@ const MEM_STORE = {};
         starFilter: 0,
         hideAnswers: false,
         reciteSearch: "",
+        reciteIndex: 0,
+        outlineCollapsed: false,
+        outlineOpenChapters: [],
         questionType: "all",
         queueMode: "module",
         cardFilter: "all",
@@ -11974,6 +12027,9 @@ const MEM_STORE = {};
           chapterPages: saved.chapterPages && typeof saved.chapterPages === "object" ? saved.chapterPages : {},
           starFilter: Number.isInteger(saved.starFilter) && saved.starFilter >= 0 ? saved.starFilter : base.starFilter,
           reciteSearch: typeof saved.reciteSearch === "string" ? saved.reciteSearch : base.reciteSearch,
+          reciteIndex: Number.isInteger(saved.reciteIndex) && saved.reciteIndex >= 0 ? saved.reciteIndex : base.reciteIndex,
+          outlineCollapsed: Boolean(saved.outlineCollapsed),
+          outlineOpenChapters: Array.isArray(saved.outlineOpenChapters) ? saved.outlineOpenChapters : base.outlineOpenChapters,
           hideAnswers: Boolean(saved.hideAnswers),
           questionType: ["all", "essay", "short", "term", "blank", "choice"].includes(saved.questionType) ? saved.questionType : base.questionType,
           view: ["home", "recite", "quiz", "wrong", "stats"].includes(saved.view) ? saved.view : base.view,
@@ -12096,6 +12152,9 @@ const MEM_STORE = {};
         chapterPages: state.chapterPages,
         starFilter: state.starFilter,
         reciteSearch: state.reciteSearch,
+        reciteIndex: state.reciteIndex,
+        outlineCollapsed: state.outlineCollapsed,
+        outlineOpenChapters: state.outlineOpenChapters,
         questionType: state.questionType,
         view: state.view,
         homePanel: state.homePanel,
@@ -15309,27 +15368,55 @@ const MEM_STORE = {};
       return order;
     }
 
-    function reciteCardHtml(card) {
-      const open = state.openCards.includes(card.id);
+    function recitePageHtml(card, position, total) {
+      const year = card.years && card.years.length ? `${escapeHtml(card.years.join("/"))}年` : (card.year ? `${card.year}年` : "模拟题");
       const pills = card.blanks.map((blank, index) => `<span class="answer-pill">${index + 1}. ${escapeHtml(blank.answer)}</span>`).join("");
       const text = renderCardText(card, state.hideAnswers ? "blank" : "expanded", -1);
-      return `<div class="recite-card${open ? " open" : ""}" data-recite-card="${card.id}">
-        <div class="recite-summary" data-toggle-card="${card.id}">
-          <span class="recite-index">${card.years ? escapeHtml(card.years.join("/")) + "年 · " : ""}${card.blanks.length} 空</span>
-          <span class="recite-name">${escapeHtml(card.term)}</span>
-          ${starInfo(card).count > 0 ? starBadge(card, false) : ""}
-          <span class="recite-arrow">${open ? "收起" : "展开"}</span>
+      return `<article class="recite-page" data-recite-card="${card.id}">
+        <div class="recite-page-head">
+          <span class="recite-year">${year}</span>
+          <div class="recite-page-title">${escapeHtml(card.chapter)} · ${escapeHtml(card.term)}</div>
+          ${starInfo(card).count > 0 ? starBadge(card, true) : ""}
         </div>
-        <div class="recite-detail${open ? "" : " hidden"}">
-          <div class="q-meta">
-            <span class="tag brand">${escapeHtml(card.chapter)}</span>
-            <span class="tag">${escapeHtml(card.term)}</span>
-          </div>
+        <div class="recite-page-body">
           <div class="stem">${text}</div>
-          <div class="answer-list">${pills}</div>
-          <div class="actions"><button class="btn small primary" data-card="${card.id}">只刷这组</button></div>
+          <div class="recite-answer-panel${state.hideAnswers ? " hidden" : ""}">
+            <div class="recite-answer-title">答案</div>
+            <div class="answer-list">${pills}</div>
+          </div>
         </div>
-      </div>`;
+        <div class="recite-page-foot">
+          <span class="recite-page-count">第 ${position + 1} / ${total} 题 · ${card.blanks.length} 空</span>
+          <div class="actions" style="margin-top:0">
+            <button class="btn small primary" data-card="${card.id}">只刷这组</button>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    function reciteOutlineHtml(cards, activeIndex) {
+      const groups = new Map();
+      cards.forEach((card, index) => {
+        if (!groups.has(card.chapter)) groups.set(card.chapter, []);
+        groups.get(card.chapter).push({ card, index });
+      });
+      const items = [...groups.entries()].map(([chapter, entries]) => {
+        const open = state.outlineOpenChapters.includes(chapter) || entries.some(entry => entry.index === activeIndex);
+        return `<div class="outline-group">
+          <button class="outline-group-head" data-outline-chapter="${escapeHtml(chapter)}">
+            <span>${escapeHtml(chapter)}</span><small>${entries.length} 题 ${open ? "▾" : "▸"}</small>
+          </button>
+          <div class="outline-items${open ? "" : " hidden"}">
+            ${entries.map(entry => `<button class="outline-item${entry.index === activeIndex ? " active" : ""}" data-outline-index="${entry.index}">
+              <span>${escapeHtml(entry.card.term)}</span><span>${entry.card.years && entry.card.years.length ? escapeHtml(entry.card.years.join("/")) + "年" : "—"}</span>
+            </button>`).join("")}
+          </div>
+        </div>`;
+      }).join("");
+      return `<aside class="recite-outline" id="reciteOutline">
+        <div class="outline-head"><b>总览</b><small>${cards.length} 题</small></div>
+        <div class="outline-list">${items || '<div class="outline-empty">没有题目</div>'}</div>
+      </aside>`;
     }
 
     function makeQuestion(card, index, retry) {
@@ -15550,48 +15637,48 @@ const MEM_STORE = {};
       }).join("") + `<p class="star-help">规则：真题重复 1 次 = ★，2 次 = ★★，3–4 次 = ★★★，5–7 次 = ★★★★，≥8 次 = ★★★★★。当前最高 ${maxCount} 次。</p>`;
     }
 
-    function renderRecite() {
+    function reciteCards() {
       const allCards = selectedCards();
-      const searched = searchCards(allCards);
-      const cards = starFilteredCards(searched);
+      return starFilteredCards(searchCards(allCards));
+    }
+
+    function renderRecite() {
+      const cards = reciteCards();
       elements.hideAnswersBtn.textContent = state.hideAnswers ? "显示答案" : "隐藏答案";
+      const outlineBtn = document.getElementById("outlineToggleBtn");
+      if (outlineBtn) outlineBtn.textContent = state.outlineCollapsed ? "展开总览" : "收起总览";
       elements.reciteTitle.textContent = state.module === "real" ? "背题板 · 真题" : "背题板 · 模拟题";
-      renderReciteToolbar(searched);
+      renderReciteToolbar(searchCards(selectedCards()));
+      if (window.innerWidth <= 880 && !localStorage.getItem("quiz-outline-touch-initialized")) {
+        state.outlineCollapsed = true;
+        try { localStorage.setItem("quiz-outline-touch-initialized", "1"); } catch (error) {}
+      }
+      elements.reciteList.classList.toggle("outline-collapsed", state.outlineCollapsed);
       if (!cards.length) {
-        const emptyTitle = "没有题目";
-        const emptyText = "换个章节、星级或关键词看看。";
-        elements.reciteList.innerHTML = `<div class="empty"><h2>${emptyTitle}</h2><p>${emptyText}</p></div>`;
+        state.reciteIndex = 0;
+        elements.reciteList.innerHTML = `<div class="empty"><h2>没有题目</h2><p>换个章节、星级或关键词看看。</p></div>`;
         return;
       }
+      state.reciteIndex = Math.min(Math.max(0, state.reciteIndex), cards.length - 1);
+      elements.reciteList.innerHTML = `${reciteOutlineHtml(cards, state.reciteIndex)}
+        <div class="recite-main">
+          ${recitePageHtml(cards[state.reciteIndex], state.reciteIndex, cards.length)}
+          <div class="actions">
+            <button class="btn" id="recitePrevBtn" ${state.reciteIndex === 0 ? "disabled" : ""}>← 上一题</button>
+            <button class="btn" id="reciteNextBtn" ${state.reciteIndex >= cards.length - 1 ? "disabled" : ""}>下一题 →</button>
+          </div>
+        </div>`;
+    }
 
-      const chapters = chapterOrder(cards);
-      const visibleChapters = state.chapter === "全部" ? chapters : chapters.filter(chapter => chapter === state.chapter);
-      const pageHtml = visibleChapters.map(chapter => {
-        const groupCards = cards.filter(card => card.chapter === chapter);
-        const pageSize = 6;
-        const totalPages = Math.max(1, Math.ceil(groupCards.length / pageSize));
-        const pageKey = `${chapter}|${state.reciteSearch}|${state.starFilter}`;
-        const savedPage = Number(state.chapterPages[pageKey] || 1);
-        const page = Math.min(Math.max(1, savedPage), totalPages);
-        state.chapterPages[pageKey] = page;
-        const pageCards = groupCards.slice((page - 1) * pageSize, page * pageSize);
-        const open = state.openChapters.includes(chapter);
-        return `<section class="chapter-section" data-section="${escapeHtml(chapter)}">
-          <div class="chapter-section-head" data-toggle-chapter="${escapeHtml(chapter)}">
-        <span class="chapter-section-title">${chapterBadge(chapter) ? `${chapterBadge(chapter)} ` : ""}${escapeHtml(chapter)} · ${groupCards.length} 张</span>
-            <span class="chapter-section-meta">${open ? "收起" : "展开"} · 第 ${page}/${totalPages} 页</span>
-          </div>
-          <div class="chapter-section-body${open ? "" : " hidden"}">
-            ${pageCards.map(reciteCardHtml).join("")}
-            <div class="chapter-section-pagination">
-              <button class="btn small" data-chapter-page="prev" data-chapter="${escapeHtml(chapter)}" ${page === 1 ? "disabled" : ""}>上一页</button>
-              <span class="page-info">${page} / ${totalPages}</span>
-              <button class="btn small" data-chapter-page="next" data-chapter="${escapeHtml(chapter)}" ${page === totalPages ? "disabled" : ""}>下一页</button>
-            </div>
-          </div>
-        </section>`;
-      }).join("");
-      elements.reciteList.innerHTML = pageHtml;
+    function goRecite(offset) {
+      const cards = reciteCards();
+      if (!cards.length) return;
+      const next = Math.min(Math.max(0, state.reciteIndex + offset), cards.length - 1);
+      if (next === state.reciteIndex) return;
+      state.reciteIndex = next;
+      saveState();
+      renderRecite();
+      elements.reciteList.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function renderOptions(blank) {
@@ -15800,6 +15887,10 @@ const MEM_STORE = {};
     function handleKeyboard(event) {
       if (event.target && ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
       if (state.view !== "quiz") return;
+      if (state.view === "recite") {
+        if (event.key === "ArrowUp" || event.key === "PageUp") { event.preventDefault(); goRecite(-1); return; }
+        if (event.key === "ArrowDown" || event.key === "PageDown") { event.preventDefault(); goRecite(1); return; }
+      }
       if (event.key === "Enter") {
         event.preventDefault();
         if (state.submitted) goNext();
@@ -15839,6 +15930,7 @@ const MEM_STORE = {};
       state.homePanel = "real";
       state.starFilter = 0;
       state.chapter = "全部";
+      state.reciteIndex = 0;
       saveState();
       render();
     });
@@ -15858,6 +15950,7 @@ const MEM_STORE = {};
     elements.homeRealReciteBtn.addEventListener("click", () => {
       state.module = "real";
       state.chapter = "全部";
+      state.reciteIndex = 0;
       setView("recite");
     });
 
@@ -15885,6 +15978,7 @@ const MEM_STORE = {};
     elements.homeModeReciteBtn.addEventListener("click", () => {
       state.module = "mock";
       state.chapter = "全部";
+      state.reciteIndex = 0;
       setView("recite");
     });
 
@@ -15907,6 +16001,7 @@ const MEM_STORE = {};
       const valid = ["all", "essay", "short", "term", "blank", "choice"];
       state.questionType = valid.includes(event.target.value) ? event.target.value : "all";
       state.chapter = "全部";
+      state.reciteIndex = 0;
       state.chapterPages = {};
       buildQueue();
       saveState();
@@ -15917,6 +16012,7 @@ const MEM_STORE = {};
       state.module = event.target.value === "real" ? "real" : "mock";
       state.starFilter = 0;
       state.chapter = "全部";
+      state.reciteIndex = 0;
       state.homePanel = state.module === "real" ? "real" : "mode";
       buildQueue();
       saveState();
@@ -15932,6 +16028,7 @@ const MEM_STORE = {};
 
     elements.chapterSelect.addEventListener("change", event => {
       state.chapter = event.target.value;
+      state.reciteIndex = 0;
       state.queueMode = state.queueMode === "random" ? "random" : "module";
       state.cardFilter = "all";
       buildQueue();
@@ -15956,13 +16053,26 @@ const MEM_STORE = {};
       showToast("已重新组卷");
     });
 
+    const outlineToggleBtn = document.getElementById("outlineToggleBtn");
+    if (outlineToggleBtn) outlineToggleBtn.addEventListener("click", () => {
+      state.outlineCollapsed = !state.outlineCollapsed;
+      saveState();
+      renderRecite();
+    });
+    const recitePrevTop = document.getElementById("recitePrevTop");
+    const reciteNextTop = document.getElementById("reciteNextTop");
+    if (recitePrevTop) recitePrevTop.addEventListener("click", () => goRecite(-1));
+    if (reciteNextTop) reciteNextTop.addEventListener("click", () => goRecite(1));
+
     elements.hideAnswersBtn.addEventListener("click", () => {
       state.hideAnswers = !state.hideAnswers;
+      saveState();
       renderRecite();
     });
 
     elements.reciteSearch.addEventListener("input", event => {
       state.reciteSearch = event.target.value;
+      state.reciteIndex = 0;
       state.chapterPages = {};
       saveState();
       renderRecite();
@@ -15972,6 +16082,7 @@ const MEM_STORE = {};
       const button = event.target.closest("button[data-star-filter]");
       if (!button) return;
       state.starFilter = Number(button.dataset.starFilter);
+      state.reciteIndex = 0;
       state.chapterPages = {};
       saveState();
       renderRecite();
@@ -15980,31 +16091,23 @@ const MEM_STORE = {};
     elements.reciteList.addEventListener("click", event => {
       const startButton = event.target.closest("button[data-card]");
       if (startButton) { startGroup(startButton.dataset.card); return; }
-      const cardHead = event.target.closest("[data-toggle-card]");
-      if (cardHead) {
-        const cardId = cardHead.dataset.toggleCard;
-        state.openCards = state.openCards.includes(cardId) ? state.openCards.filter(item => item !== cardId) : [...state.openCards, cardId];
+      const outlineIndex = event.target.closest("button[data-outline-index]");
+      if (outlineIndex) {
+        state.reciteIndex = Number(outlineIndex.dataset.outlineIndex);
         saveState();
         renderRecite();
         return;
       }
-      const pageButton = event.target.closest("button[data-chapter-page]");
-      if (pageButton) {
-        const chapter = pageButton.dataset.chapter;
-        const key = `${chapter}|${state.reciteSearch}|${state.starFilter}`;
-        const current = Number(state.chapterPages[key] || 1);
-        state.chapterPages[key] = pageButton.dataset.chapterPage === "next" ? current + 1 : Math.max(1, current - 1);
+      const outlineChapter = event.target.closest("button[data-outline-chapter]");
+      if (outlineChapter) {
+        const chapter = outlineChapter.dataset.outlineChapter;
+        state.outlineOpenChapters = state.outlineOpenChapters.includes(chapter) ? state.outlineOpenChapters.filter(item => item !== chapter) : [...state.outlineOpenChapters, chapter];
         saveState();
         renderRecite();
         return;
       }
-      const sectionHead = event.target.closest("[data-toggle-chapter]");
-      if (sectionHead) {
-        const chapter = sectionHead.dataset.toggleChapter;
-        state.openChapters = state.openChapters.includes(chapter) ? state.openChapters.filter(item => item !== chapter) : [...state.openChapters, chapter];
-        saveState();
-        renderRecite();
-      }
+      if (event.target.closest("#recitePrevBtn")) { goRecite(-1); return; }
+      if (event.target.closest("#reciteNextBtn")) { goRecite(1); }
     });
 
     elements.options.addEventListener("click", event => {
