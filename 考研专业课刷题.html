@@ -680,6 +680,18 @@
           <select id="chapterSelect"></select>
         </div>
 
+        <div class="field" id="typeFilterField">
+          <label for="typeSelect">题型</label>
+          <select id="typeSelect">
+            <option value="all">全部题型</option>
+            <option value="essay">简答+名词解释</option>
+            <option value="short">简答题</option>
+            <option value="term">名词解释</option>
+            <option value="blank">填空题</option>
+            <option value="choice">选择题</option>
+          </select>
+        </div>
+
         <div class="field">
           <label for="reciteSearch">搜索题目</label>
           <input class="search-box" style="width:100%;max-width:none" id="reciteSearch" placeholder="搜知识点或题干">
@@ -11923,6 +11935,7 @@ const MEM_STORE = {};
         starFilter: 0,
         hideAnswers: false,
         reciteSearch: "",
+        questionType: "all",
         queueMode: "module",
         cardFilter: "all",
         queue: [],
@@ -11961,10 +11974,22 @@ const MEM_STORE = {};
           chapterPages: saved.chapterPages && typeof saved.chapterPages === "object" ? saved.chapterPages : {},
           starFilter: Number.isInteger(saved.starFilter) && saved.starFilter >= 0 ? saved.starFilter : base.starFilter,
           reciteSearch: typeof saved.reciteSearch === "string" ? saved.reciteSearch : base.reciteSearch,
+          hideAnswers: Boolean(saved.hideAnswers),
+          questionType: ["all", "essay", "short", "term", "blank", "choice"].includes(saved.questionType) ? saved.questionType : base.questionType,
+          view: ["home", "recite", "quiz", "wrong", "stats"].includes(saved.view) ? saved.view : base.view,
+          homePanel: ["root", "real", "mode", "quiz"].includes(saved.homePanel) ? saved.homePanel : base.homePanel,
+          queueMode: ["module", "random", "group", "wrong"].includes(saved.queueMode) ? saved.queueMode : base.queueMode,
+          queue: Array.isArray(saved.queue) ? saved.queue.filter(item => item && ["question", "groupReview"].includes(item.type)) : base.queue,
+          index: Number.isInteger(saved.index) && saved.index >= 0 ? saved.index : base.index,
+          selected: typeof saved.selected === "string" ? saved.selected : base.selected,
+          submitted: Boolean(saved.submitted),
+          cardFilter: typeof saved.cardFilter === "string" ? saved.cardFilter : base.cardFilter,
           wrongKeys: Array.isArray(saved.wrongKeys) ? saved.wrongKeys : [],
           stats: { ...DEFAULT_STATS, ...(saved.stats || {}) },
           history: Array.isArray(saved.history) ? saved.history.slice(0, 60) : [],
-          sched: saved.sched && typeof saved.sched === "object" ? saved.sched : {}
+          sched: saved.sched && typeof saved.sched === "object" ? saved.sched : {},
+          retryCount: saved.retryCount && typeof saved.retryCount === "object" ? saved.retryCount : {},
+          questionStartedAt: Number.isFinite(saved.questionStartedAt) ? saved.questionStartedAt : base.questionStartedAt
         };
       } catch (error) {
         return base;
@@ -12007,6 +12032,7 @@ const MEM_STORE = {};
       reciteTitle: document.getElementById("reciteTitle"),
       moduleTag: document.getElementById("moduleTag"),
       chapterSelect: document.getElementById("chapterSelect"),
+      typeSelect: document.getElementById("typeSelect"),
       dueToggle: document.getElementById("dueToggle"),
       sortSelect: document.getElementById("sortSelect"),
       resetBtn: document.getElementById("resetBtn"),
@@ -12070,10 +12096,22 @@ const MEM_STORE = {};
         chapterPages: state.chapterPages,
         starFilter: state.starFilter,
         reciteSearch: state.reciteSearch,
+        questionType: state.questionType,
+        view: state.view,
+        homePanel: state.homePanel,
+        queueMode: state.queueMode,
+        queue: state.queue,
+        index: state.index,
+        selected: state.selected,
+        submitted: state.submitted,
+        cardFilter: state.cardFilter,
+        hideAnswers: state.hideAnswers,
         wrongKeys: state.wrongKeys,
         stats: state.stats,
         history: state.history.slice(0, 60),
-        sched: state.sched
+        sched: state.sched,
+        retryCount: state.retryCount,
+        questionStartedAt: state.questionStartedAt
       };
       const payloadText = JSON.stringify(payload);
       try {
@@ -15232,10 +15270,25 @@ const MEM_STORE = {};
       });
     }
 
+    function cardTypeOf(card) {
+      const source = String(card && card.source ? card.source : "");
+      if (source.includes("简答题") || source.includes("名词解释")) return "essay";
+      if (source.includes("填空")) return "blank";
+      if (source.includes("选择")) return "choice";
+      return "other";
+    }
+
+    function typeFilteredCards(cards) {
+      if (state.questionType === "all") return cards;
+      if (state.questionType === "short") return cards.filter(card => cardTypeOf(card) === "essay" && String(card.source || "").includes("简答题"));
+      if (state.questionType === "term") return cards.filter(card => cardTypeOf(card) === "essay" && String(card.source || "").includes("名词解释"));
+      return cards.filter(card => cardTypeOf(card) === state.questionType);
+    }
+
     function selectedCards() {
       const moduleCards = state.module === "real" ? REAL_CARDS : CARDS;
       const cards = state.chapter === "全部" ? moduleCards : moduleCards.filter(card => card.chapter === state.chapter);
-      return sortedCards(cards);
+      return sortedCards(typeFilteredCards(cards));
     }
 
     function searchCards(cards) {
@@ -15300,7 +15353,7 @@ const MEM_STORE = {};
         const card = cardById(state.cardFilter);
         cards = card ? [card] : [];
       } else if (state.queueMode === "wrong") {
-        const moduleCards = state.module === "real" ? REAL_CARDS : CARDS;
+        const moduleCards = typeFilteredCards(state.module === "real" ? REAL_CARDS : CARDS);
         const cardIds = [...new Set(state.wrongKeys.map(key => key.split(":")[0]))];
         cards = cardIds.map(cardById).filter(card => card && moduleCards.includes(card));
       } else {
@@ -15416,9 +15469,11 @@ const MEM_STORE = {};
         state.selected = null;
         state.submitted = false;
         state.questionStartedAt = Date.now();
+        saveState();
         render();
       } else {
         state.index = state.queue.length;
+        saveState();
         render();
       }
     }
@@ -15455,6 +15510,9 @@ const MEM_STORE = {};
         .map(chapter => `<option value="${escapeHtml(chapter)}">${chapter === "全部" ? "全部章节" : escapeHtml(chapter)}</option>`)
         .join("");
       elements.chapterSelect.value = state.chapter;
+      elements.typeSelect.value = state.questionType;
+      const typeField = document.getElementById("typeFilterField");
+      if (typeField) typeField.classList.toggle("hidden", state.module !== "real");
       elements.sortSelect.value = state.sortMode;
       elements.dueToggle.checked = state.onlyDue;
       elements.wrongCountInline.textContent = String(state.wrongKeys.length);
@@ -15698,6 +15756,7 @@ const MEM_STORE = {};
 
     function setView(view) {
       state.view = view;
+      saveState();
       render();
     }
 
@@ -15721,6 +15780,8 @@ const MEM_STORE = {};
       elements.dueToggle.checked = false;
       buildQueue();
       state.view = "quiz";
+      state.homePanel = "quiz";
+      saveState();
       render();
     }
 
@@ -15731,6 +15792,8 @@ const MEM_STORE = {};
       elements.dueToggle.checked = false;
       buildQueue();
       state.view = "quiz";
+      state.homePanel = "quiz";
+      saveState();
       render();
     }
 
@@ -15839,6 +15902,16 @@ const MEM_STORE = {};
 
     elements.homeModuleBtn.addEventListener("click", startModule);
     elements.homeRandomBtn.addEventListener("click", startRandom);
+
+    elements.typeSelect.addEventListener("change", event => {
+      const valid = ["all", "essay", "short", "term", "blank", "choice"];
+      state.questionType = valid.includes(event.target.value) ? event.target.value : "all";
+      state.chapter = "全部";
+      state.chapterPages = {};
+      buildQueue();
+      saveState();
+      render();
+    });
 
     elements.moduleSelect.addEventListener("change", event => {
       state.module = event.target.value === "real" ? "real" : "mock";
@@ -15970,7 +16043,7 @@ const MEM_STORE = {};
 
     document.addEventListener("keydown", handleKeyboard);
 
-    buildQueue();
+    if (!state.queue.length || state.index >= state.queue.length) buildQueue();
     render();
     timerInterval = setInterval(renderTimer, 1000);
   </script>
