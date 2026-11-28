@@ -181,15 +181,16 @@
       flex-wrap: wrap;
     }
 
-    .q-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .q-meta { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
     .tag {
-      padding: 5px 10px;
+      padding: 7px 13px;
       border-radius: 999px;
       background: #f1f5f9;
       color: var(--muted);
-      font-size: 12px;
-      font-weight: 650;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
     }
 
     .tag.brand { background: #eef2ff; color: var(--brand); }
@@ -235,20 +236,24 @@
 
     .mask {
       display: inline-block;
-      min-width: 76px;
+      min-width: 92px;
       text-align: center;
-      padding: 1px 8px;
-      border-radius: 7px;
+      padding: 2px 10px;
+      border-radius: 8px;
       background: #f1f5f9;
       color: #475569;
       font-weight: 800;
+      line-height: 1.55;
+      border-bottom: 2px solid #94a3b8;
+      vertical-align: baseline;
     }
 
     .mask.current {
       background: #eef2ff;
       color: var(--brand);
+      border-bottom: 2px solid var(--brand);
       box-shadow: inset 0 0 0 1px #c7d2fe;
-      min-width: 84px;
+      min-width: 104px;
     }
 
     mark {
@@ -412,6 +417,9 @@
 
     .wrong-item h3 { margin: 0 0 8px; font-size: 16px; }
     .wrong-item p { margin: 6px 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .wrong-item .actions { margin-top: 10px; }
+    .wrong-item .stem-mark { display:block; font-family:inherit; font-size:14px; line-height:1.7; color:#475569; }
+    .wrong-item .stem-mark .mask { min-width:60px; font-size:13px; }
 
     .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 
@@ -492,12 +500,14 @@
         z-index: 40;
       }
       .sidebar > .nav::-webkit-scrollbar { display: none; }
+      .sidebar > .nav { gap: 2px; }
       .nav-btn {
         flex: 0 0 auto;
         white-space: nowrap;
-        padding: 9px 15px;
+        padding: 9px 8px;
         border-radius: 999px;
-        font-size: 14px;
+        font-size: 12px;
+        letter-spacing: 0;
         text-align: center;
         background: #f1f5f9;
       }
@@ -703,9 +713,9 @@
         <nav class="nav">
           <button class="nav-btn active" data-view="home">首页</button>
           <button class="nav-btn" data-view="recite">背题板</button>
-          <button class="nav-btn" data-view="quiz" id="moduleBtn">分模块作答</button>
-          <button class="nav-btn" data-view="quiz" id="randomBtn">随机作答</button>
-          <button class="nav-btn" data-view="wrong">错题本 <span id="wrongCountInline">0</span></button>
+          <button class="nav-btn" data-view="quiz" id="moduleBtn">作答</button>
+          <button class="nav-btn" data-view="quiz" id="randomBtn">随机</button>
+          <button class="nav-btn" data-view="wrong">错题 <span id="wrongCountInline">0</span></button>
           <button class="nav-btn" data-view="stats">学习统计</button>
         </nav>
 
@@ -782,10 +792,6 @@
                 <button class="btn small" id="homeBackBtn">返回</button>
                 <h2>真题</h2>
               </div>
-              <button class="home-row" id="homeRealRandomBtn">
-                <span><b>随机</b><br><small>真题随机抽取模块</small></span>
-                <span>›</span>
-              </button>
               <button class="home-row" id="homeRealReciteBtn">
                 <span><b>背题模式</b><br><small>按知识点频次排序</small></span>
                 <span>›</span>
@@ -814,7 +820,7 @@
                 <button class="btn small" id="homeQuizBackBtn">返回</button>
                 <h2 id="homeQuizTitle">作答模式</h2>
               </div>
-              <div class="mode-grid">
+              <div class="mode-grid" id="homeModeGrid">
                 <button class="mode-tile" id="homeModuleBtn">分模块作答</button>
                 <button class="mode-tile" id="homeRandomBtn">随机作答</button>
               </div>
@@ -11989,6 +11995,7 @@ const MEM_STORE = {};
         outlineCollapsed: false,
         outlineOpenChapters: [],
         questionType: "all",
+        wrongFocusKey: "",
         queueMode: "module",
         cardFilter: "all",
         queue: [],
@@ -12036,6 +12043,7 @@ const MEM_STORE = {};
           homePanel: ["root", "real", "mode", "quiz"].includes(saved.homePanel) ? saved.homePanel : base.homePanel,
           queueMode: ["module", "random", "group", "wrong"].includes(saved.queueMode) ? saved.queueMode : base.queueMode,
           queue: Array.isArray(saved.queue) ? saved.queue.filter(item => item && ["question", "groupReview"].includes(item.type)) : base.queue,
+        wrongFocusKey: typeof saved.wrongFocusKey === "string" ? saved.wrongFocusKey : base.wrongFocusKey,
           index: Number.isInteger(saved.index) && saved.index >= 0 ? saved.index : base.index,
           selected: typeof saved.selected === "string" ? saved.selected : base.selected,
           submitted: Boolean(saved.submitted),
@@ -12073,7 +12081,6 @@ const MEM_STORE = {};
       homeQuizPanel: document.getElementById("homeQuizPanel"),
       homeRealBtn: document.getElementById("homeRealBtn"),
       homeBackBtn: document.getElementById("homeBackBtn"),
-      homeRealRandomBtn: document.getElementById("homeRealRandomBtn"),
       homeRealReciteBtn: document.getElementById("homeRealReciteBtn"),
       homeRealQuizBtn: document.getElementById("homeRealQuizBtn"),
       homeMockEntryBtn: document.getElementById("homeMockEntryBtn"),
@@ -12160,6 +12167,7 @@ const MEM_STORE = {};
         homePanel: state.homePanel,
         queueMode: state.queueMode,
         queue: state.queue,
+        wrongFocusKey: state.wrongFocusKey,
         index: state.index,
         selected: state.selected,
         submitted: state.submitted,
@@ -15495,9 +15503,9 @@ const MEM_STORE = {};
         const blank = card.blanks[index];
         if (!blank) return escapeHtml(match);
         if (mode === "expanded") return `<mark>${escapeHtml(blank.answer)}</mark>`;
-        if (mode === "blank") return `<span class="mask">＿＿＿</span>`;
-        if (index === activeIndex) return `<span class="mask current">＿＿＿</span>`;
-        return `<span class="mask">＿＿＿</span>`;
+        if (mode === "blank") return `<span class="mask">　　　</span>`;
+        if (index === activeIndex) return `<span class="mask current">　　　</span>`;
+        return `<span class="mask">　　　</span>`;
       });
     }
 
@@ -15776,9 +15784,10 @@ const MEM_STORE = {};
         if (!found) return "";
         return `<div class="wrong-item">
           <h3>${escapeHtml(found.card.term)} · 空 ${found.index + 1}</h3>
-          <p>题干：${found.card.text.replace(/\[\[\d+\]\]/g, "＿＿＿")}</p>
+          <div class="stem-mark">${renderCardText(found.card, "blank", found.index)}</div>
           <p>正确答案：${escapeHtml(found.blank.answer)}</p>
           <p>解析：${escapeHtml(found.blank.why)}</p>
+          <div class="actions"><button class="btn small primary" data-wrong-key="${escapeHtml(key)}">重刷这一空</button></div>
         </div>`;
       }).join("");
     }
@@ -15937,13 +15946,6 @@ const MEM_STORE = {};
 
     elements.homeBackBtn.addEventListener("click", () => {
       state.homePanel = "root";
-      render();
-    });
-
-    elements.homeRealRandomBtn.addEventListener("click", () => {
-      state.module = "real";
-      state.homePanel = "quiz";
-      state.homeQuizTitle.textContent = "真题作答模式";
       render();
     });
 
@@ -16125,15 +16127,36 @@ const MEM_STORE = {};
     });
     elements.finishWrongBtn.addEventListener("click", () => setView("wrong"));
 
+    elements.wrongList.addEventListener("click", event => {
+      const button = event.target.closest("button[data-wrong-key]");
+      if (!button) return;
+      const key = button.dataset.wrongKey;
+      if (!state.wrongKeys.includes(key)) {
+        showToast("这一空已不在错题本");
+        return;
+      }
+      state.queueMode = "wrong";
+      state.wrongFocusKey = key;
+      state.onlyDue = false;
+      buildQueue();
+      const focusIndex = state.queue.findIndex(item => item.type === "question" && item.key === key);
+      if (focusIndex >= 0) state.index = focusIndex;
+      state.view = "quiz";
+      saveState();
+      render();
+    });
+
     elements.redoWrongBtn.addEventListener("click", () => {
       if (!state.wrongKeys.length) {
         showToast("错题本为空");
         return;
       }
       state.queueMode = "wrong";
+      state.wrongFocusKey = "";
       state.onlyDue = false;
       buildQueue();
       state.view = "quiz";
+      saveState();
       render();
     });
 
