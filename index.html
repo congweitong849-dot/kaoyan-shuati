@@ -669,8 +669,20 @@
     .outline-item span:last-child { flex:0 0 auto; color:inherit; opacity:.75; font-size:11px; }
     .recite-main { min-width:0; }
     .recite-mobile-nav { display:none; }
+    .answer-sheet { margin-top:14px; border:1px solid var(--line); border-radius:14px; background:#f8fafc; padding:12px; }
+    .answer-sheet-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .answer-sheet-head b { font-size:14px; }
+    .answer-sheet-head small { color:var(--muted); font-size:12px; }
+    .answer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(38px,1fr)); gap:6px; max-height:220px; overflow:auto; }
+    .answer-cell { border:1px solid #dbe3ef; border-radius:8px; background:#fff; min-width:36px; height:34px; padding:0; font-size:12px; font-weight:800; color:#475569; cursor:pointer; }
+    .answer-cell:hover { border-color:var(--brand); color:var(--brand); background:#eef2ff; }
+    .answer-cell.active { border-color:var(--brand); background:var(--brand); color:#fff; }
+    .answer-cell.done { border-color:#86efac; background:#ecfdf3; color:#15803d; }
+    .answer-cell.done.active { background:var(--brand); color:#fff; }
+    .answer-cell.marker { background:#f1f5f9; color:#94a3b8; cursor:default; }
     .recite-page { border:1px solid var(--line); border-radius:16px; background:#fff; padding:20px 22px; min-height:440px; }
     .recite-page-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--line); }
+    .recite-page-title { flex:1 1 240px; min-width:0; font-weight:800; font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
     .recite-year {
       font-size: 12px;
       color: var(--muted);
@@ -687,6 +699,18 @@
       color: #2563eb;
       border: 1px solid #cfe0ff;
       white-space: nowrap;
+    }
+  
+    @media (max-width: 880px) {
+      .recite-workspace,
+      .recite-workspace.outline-collapsed { grid-template-columns: minmax(0,1fr); }
+      .recite-workspace.outline-collapsed .recite-outline { display:block; }
+      .recite-outline { max-height:320px; overflow:auto; }
+      .outline-list { max-height:240px; }
+      .recite-page { padding:16px 14px; min-height:0; }
+      .recite-page-title { flex:1 1 100%; font-size:15px; }
+      .answer-sheet { padding:10px; }
+      .answer-grid { grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); }
     }
   </style>
 </head>
@@ -867,6 +891,10 @@
 
             <div class="stem" id="stemText">题干</div>
             <div class="options" id="options"></div>
+            <div class="answer-sheet" id="answerSheet">
+              <div class="answer-sheet-head"><b>答题卡 · 点题号直接跳转</b><small id="answerSheetInfo"></small></div>
+              <div class="answer-grid" id="answerGrid"></div>
+            </div>
             <div class="analysis hidden" id="analysis"></div>
 
             <div class="actions">
@@ -18082,6 +18110,8 @@ const MEM_STORE = {};
       });
       state.history = state.history.slice(0, 60);
       state.submitted = true;
+      state.results = state.results || {};
+      state.results[state.index] = { correct, option, at: Date.now() };
 
       if (!correct && (state.retryCount[data.item.key] || 0) < 2) {
         state.retryCount[data.item.key] = (state.retryCount[data.item.key] || 0) + 1;
@@ -18092,6 +18122,39 @@ const MEM_STORE = {};
         state.queue.splice(insertAt, 0, retryQuestion);
       }
 
+      saveState();
+      render();
+    }
+
+    function renderAnswerSheet(card, total, answered) {
+      const grid = document.getElementById("answerGrid");
+      const info = document.getElementById("answerSheetInfo");
+      if (!grid) return;
+      const questionPositions = state.queue
+        .map((item, position) => item.type === "question" ? position : -1)
+        .filter(position => position >= 0);
+      const groupLabels = new Map();
+      questionPositions.forEach(position => {
+        const item = state.queue[position];
+        if (!groupLabels.has(item.cardId)) groupLabels.set(item.cardId, groupLabels.size + 1);
+      });
+      grid.innerHTML = questionPositions.map((position, index) => {
+        const item = state.queue[position];
+        const done = Boolean(state.results && state.results[position]);
+        const label = `${groupLabels.get(item.cardId)}-${item.blankIndex + 1}`;
+        return `<button class="answer-cell${index === state.index ? " active" : ""}${done ? " done" : ""}" data-answer-position="${position}" title="第 ${index + 1} 空">${label}</button>`;
+      }).join("");
+      if (info) info.textContent = `已答 ${answered} / ${total} 空 · 卡片显示当前组`;
+    }
+
+    function goToQuestion(position) {
+      const target = Number(position);
+      if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
+      if (state.queue[target].type !== "question") return;
+      state.index = target;
+      state.selected = null;
+      state.submitted = false;
+      state.questionStartedAt = Date.now();
       saveState();
       render();
     }
@@ -18112,7 +18175,12 @@ const MEM_STORE = {};
     }
 
     function renderNavigation() {
-      elements.navButtons.forEach(button => {
+      document.getElementById("answerGrid").addEventListener("click", event => {
+      const cell = event.target.closest("[data-answer-position]");
+      if (cell) goToQuestion(cell.dataset.answerPosition);
+    });
+
+    elements.navButtons.forEach(button => {
         if (button.dataset.view === "quiz") {
         const isModule = button === elements.moduleBtn && state.queueMode !== "random";
         const isRandom = button === elements.randomBtn && state.queueMode === "random";
@@ -18295,6 +18363,7 @@ const MEM_STORE = {};
       elements.stemText.innerHTML = renderCardText(card, "quiz", item.blankIndex);
 
       renderOptions(blank);
+      renderAnswerSheet(questionCard, total, answered);
 
       if (state.submitted) {
         const correct = normalize(state.selected) === normalize(blank.answer);
