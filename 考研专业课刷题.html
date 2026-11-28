@@ -17947,7 +17947,7 @@ const MEM_STORE = {};
         groups.get(card.chapter).push({ card, index });
       });
       const items = [...groups.entries()].map(([chapter, entries]) => {
-        const open = state.outlineOpenChapters.includes(chapter) || entries.some(entry => entry.index === activeIndex);
+        const open = state.outlineOpenChapters.includes(chapter);
         return `<div class="outline-group">
           <button class="outline-group-head" data-outline-chapter="${escapeHtml(chapter)}">
             <span>${escapeHtml(chapter)}</span><small>${entries.length} 题 ${open ? "▾" : "▸"}</small>
@@ -18644,6 +18644,7 @@ const MEM_STORE = {};
       const outlineChapter = event.target.closest("button[data-outline-chapter]");
       if (outlineChapter) {
         const chapter = outlineChapter.dataset.outlineChapter;
+        state.outlineOpenChapters = Array.isArray(state.outlineOpenChapters) ? state.outlineOpenChapters : [];
         state.outlineOpenChapters = state.outlineOpenChapters.includes(chapter) ? state.outlineOpenChapters.filter(item => item !== chapter) : [...state.outlineOpenChapters, chapter];
         saveState();
         renderRecite();
