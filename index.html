@@ -704,14 +704,28 @@
   
     @media (max-width: 880px) {
       .recite-workspace,
-      .recite-workspace.outline-collapsed { grid-template-columns: minmax(0,1fr); }
-      .recite-workspace.outline-collapsed .recite-outline { display:block; }
-      .recite-outline { max-height:320px; overflow:auto; }
-      .outline-list { max-height:240px; }
-      .recite-page { padding:16px 14px; min-height:0; }
-      .recite-page-title { flex:1 1 100%; font-size:15px; }
+      .recite-workspace.outline-collapsed { grid-template-columns: minmax(0,1fr); gap:10px; }
+      .recite-main { order:1; }
+      .recite-workspace.outline-collapsed .recite-outline { display:none; }
+      .recite-outline { order:2; max-height:none; overflow:visible; border-radius:12px; }
+      .outline-head { position:sticky; top:0; z-index:2; }
+      .outline-list { max-height:none; overflow:visible; display:grid; grid-template-columns:1fr; gap:8px; }
+      .outline-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+      .outline-item { padding:7px 8px; font-size:12px; }
+      .outline-item span:last-child { display:none; }
+      .recite-page { padding:14px; min-height:0; border-radius:12px; }
+      .recite-page-head { align-items:flex-start; gap:6px; }
+      .recite-page-title { flex:1 1 100%; order:3; font-size:14px; line-height:1.45; }
+      .recite-year { order:1; font-size:11px; line-height:18px; }
+      .recite-source { order:2; }
+      .recite-page .stem { font-size:15px; line-height:1.7; margin:10px 0; overflow-wrap:anywhere; word-break:break-word; }
+      .recite-page .mask { min-width:56px; padding:1px 6px; font-size:13px; }
+      .recite-page .answer-list { gap:6px; margin-top:8px; }
+      .recite-page .answer-pill { font-size:12px; line-height:1.5; padding:4px 8px; overflow-wrap:anywhere; }
       .answer-sheet { padding:10px; }
-      .answer-grid { grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); }
+      .answer-grid { grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); max-height:160px; }
+      .q-meta .tag { font-size:14px; padding:5px 8px; }
+      .progress-wrap { position:sticky; top:66px; z-index:5; background:#fff; padding:8px 0; margin:-8px 0 4px; }
     }
   </style>
 </head>
@@ -18386,7 +18400,8 @@ const MEM_STORE = {};
       state.reciteIndex = next;
       saveState();
       renderRecite();
-      elements.reciteList.scrollIntoView({ behavior: "smooth", block: "start" });
+      const page = elements.reciteList.querySelector('.recite-page');
+      if (page) page.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
 
     function renderOptions(blank) {
