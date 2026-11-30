@@ -18205,6 +18205,13 @@ const MEM_STORE = {};
     function moveToQuestion(target) {
       if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
       if (state.queue[target].type !== "question") return;
+      moveToQueueItem(target);
+    }
+
+    function moveToQueueItem(target) {
+      if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
+      const item = state.queue[target];
+      if (!item || !["question", "groupReview"].includes(item.type)) return;
       state.index = target;
       state.selected = null;
       state.submitted = false;
@@ -18231,11 +18238,26 @@ const MEM_STORE = {};
       return -1;
     }
 
+    function groupReviewAfter(fromIndex) {
+      for (let target = fromIndex + 1; target < state.queue.length; target += 1) {
+        if (state.queue[target].type === "groupReview") return target;
+      }
+      return -1;
+    }
+
     function goPrev() {
       moveToQuestion(previousQuestionPosition(state.index));
     }
 
     function goNext() {
+      const current = currentItem();
+      if (!current || current.type === "question") {
+        const review = groupReviewAfter(state.index);
+        if (review >= 0) {
+          moveToQueueItem(review);
+          return;
+        }
+      }
       const target = nextQuestionPosition(state.index);
       if (target >= 0) {
         moveToQuestion(target);
