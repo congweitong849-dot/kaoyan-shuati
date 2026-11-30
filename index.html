@@ -722,6 +722,8 @@
       .recite-page .mask { min-width:56px; padding:1px 6px; font-size:13px; }
       .recite-page .answer-list { gap:6px; margin-top:8px; }
       .recite-page .answer-pill { font-size:12px; line-height:1.5; padding:4px 8px; overflow-wrap:anywhere; }
+      .outline-item span { overflow-wrap:anywhere; }
+      .option span:last-child { min-width:0; overflow-wrap:anywhere; }
       .answer-sheet { padding:10px; }
       .answer-grid { grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); max-height:160px; }
       .q-meta .tag { font-size:14px; padding:5px 8px; }
@@ -18332,6 +18334,11 @@ function moveToQuestion(target) {
       elements.typeSelect.value = ["all", "single", "essay", "short", "term", "blank", "choice"].includes(state.questionType) ? state.questionType : "all";
       const typeField = document.getElementById("typeFilterField");
       if (typeField) typeField.classList.toggle("hidden", state.module !== "real");
+      const globalStarField = document.getElementById("starFilterField");
+      if (globalStarField) {
+        const hasSidebarFreq = searchCards(selectedCards()).some(card => starInfo(card).count > 0);
+        globalStarField.classList.toggle("hidden", !hasSidebarFreq);
+      }
       elements.sortSelect.value = state.sortMode;
       elements.dueToggle.checked = state.onlyDue;
       elements.wrongCountInline.textContent = String(state.wrongKeys.length);
