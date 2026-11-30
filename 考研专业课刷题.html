@@ -12038,7 +12038,9 @@ const MEM_STORE = {};
         sessionStartedAt: Date.now(),
         questionStartedAt: Date.now(),
         retryCount: {},
-        results: {}
+        results: {},
+        resultPos: {},
+        savedPositions: {}
       };
     }
 
@@ -12085,6 +12087,8 @@ const MEM_STORE = {};
           retryCount: saved.retryCount && typeof saved.retryCount === "object" ? saved.retryCount : {},
           questionStartedAt: Number.isFinite(saved.questionStartedAt) ? saved.questionStartedAt : base.questionStartedAt,
           results: saved.results && typeof saved.results === "object" ? saved.results : {},
+          resultPos: saved.resultPos && typeof saved.resultPos === "object" ? saved.resultPos : {},
+          savedPositions: saved.savedPositions && typeof saved.savedPositions === "object" ? saved.savedPositions : {},
           sessionStartedAt: Number.isFinite(saved.sessionStartedAt) ? saved.sessionStartedAt : base.sessionStartedAt
         };
       } catch (error) {
@@ -12213,6 +12217,8 @@ const MEM_STORE = {};
         retryCount: state.retryCount,
         questionStartedAt: state.questionStartedAt,
         results: state.results,
+        resultPos: state.resultPos,
+        savedPositions: state.savedPositions,
         sessionStartedAt: state.sessionStartedAt
       };
       const payloadText = JSON.stringify(payload);
@@ -18015,7 +18021,30 @@ const MEM_STORE = {};
       return { type: "groupReview", cardId };
     }
 
+    function contextKey() {
+      return [state.module, state.chapter, state.questionType, state.queueMode, state.cardFilter].join('|');
+    }
+
+    function restoreQueueContext() {
+      const key = contextKey();
+      const saved = state.savedPositions && state.savedPositions[key];
+      if (!saved) return;
+      const index = state.queue.findIndex(item => item.type === "question" && item.key === saved.key);
+      if (index >= 0) {
+        state.index = index;
+        state.selected = null;
+        state.submitted = false;
+        state.questionStartedAt = Date.now();
+      }
+    }
+
     function buildQueue() {
+      const previousKey = contextKey();
+      const previousItem = currentItem();
+      if (previousItem && previousItem.type === "question" && state.queue.length) {
+        state.savedPositions = state.savedPositions || {};
+        state.savedPositions[previousKey] = { key: previousItem.key, at: Date.now() };
+      }
       let cards = [];
       if (state.queueMode === "group") {
         const card = cardById(state.cardFilter);
@@ -18056,6 +18085,7 @@ const MEM_STORE = {};
       state.retryCount = {};
       state.sessionStartedAt = Date.now();
       state.questionStartedAt = Date.now();
+      restoreQueueContext();
     }
 
     function currentItem() {
@@ -18118,7 +18148,9 @@ const MEM_STORE = {};
       state.history = state.history.slice(0, 60);
       state.submitted = true;
       state.results = state.results || {};
-      state.results[state.index] = { correct, option, at: Date.now() };
+      state.resultPos = state.resultPos || {};
+      state.resultPos[state.index] = data.item.key;
+      state.results[data.item.key] = { correct, option, at: Date.now() };
 
       if (!correct && (state.retryCount[data.item.key] || 0) < 2) {
         state.retryCount[data.item.key] = (state.retryCount[data.item.key] || 0) + 1;
@@ -18147,7 +18179,7 @@ const MEM_STORE = {};
       });
       grid.innerHTML = questionPositions.map((position, index) => {
         const item = state.queue[position];
-        const done = Boolean(state.results && state.results[position]);
+        const done = Boolean(state.results && (state.results[item.key] || (state.resultPos && state.resultPos[position])));
         const label = `${groupLabels.get(item.cardId)}-${item.blankIndex + 1}`;
         return `<button class="answer-cell${index === state.index ? " active" : ""}${done ? " done" : ""}" data-answer-position="${position}" title="第 ${index + 1} 空">${label}</button>`;
       }).join("");
