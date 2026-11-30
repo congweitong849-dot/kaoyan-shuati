@@ -18195,7 +18195,7 @@ const MEM_STORE = {};
       render();
     }
 
-    function renderAnswerSheet(card, total, answered) {
+        function renderAnswerSheet(card, total, answered) {
       const grid = document.getElementById("answerGrid");
       const info = document.getElementById("answerSheetInfo");
       if (!grid) return;
@@ -18207,16 +18207,25 @@ const MEM_STORE = {};
         const item = state.queue[position];
         if (!groupLabels.has(item.cardId)) groupLabels.set(item.cardId, groupLabels.size + 1);
       });
-      grid.innerHTML = questionPositions.map((position, index) => {
+      const cells = Array.from(grid.children);
+      const rebuild = cells.length !== questionPositions.length || cells.some((cell, index) => cell.dataset.answerPosition !== String(questionPositions[index]));
+      if (rebuild) {
+        grid.innerHTML = questionPositions.map((position, index) => {
+          const item = state.queue[position];
+          const label = String(groupLabels.get(item.cardId)) + "-" + String(item.blankIndex + 1);
+          return `<button class="answer-cell" data-answer-position="${position}" title="第 ${index + 1} 空">${label}</button>`;
+        }).join("");
+      }
+      Array.from(grid.children).forEach((cell, index) => {
+        const position = questionPositions[index];
         const item = state.queue[position];
         const done = Boolean(state.results && (state.results[item.key] || (state.resultPos && state.resultPos[position])));
-        const label = `${groupLabels.get(item.cardId)}-${item.blankIndex + 1}`;
-        return `<button class="answer-cell${index === state.index ? " active" : ""}${done ? " done" : ""}" data-answer-position="${position}" title="第 ${index + 1} 空">${label}</button>`;
-      }).join("");
+        cell.classList.toggle("active", index === state.index);
+        cell.classList.toggle("done", done);
+      });
       if (info) info.textContent = `已答 ${answered} / ${total} 空 · 卡片显示当前组`;
     }
-
-    function moveToQuestion(target) {
+function moveToQuestion(target) {
       if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
       if (state.queue[target].type !== "question") return;
       moveToQueueItem(target);
@@ -18283,10 +18292,11 @@ const MEM_STORE = {};
     }
 
     function renderNavigation() {
-      document.getElementById("answerGrid").addEventListener("click", event => {
-      const cell = event.target.closest("[data-answer-position]");
-      if (cell) goToQuestion(cell.dataset.answerPosition);
-    });
+      const answerGrid = document.getElementById("answerGrid");
+      if (answerGrid) answerGrid.onclick = event => {
+        const cell = event.target.closest("[data-answer-position]");
+        if (cell) goToQuestion(cell.dataset.answerPosition);
+      };
 
     elements.navButtons.forEach(button => {
         if (button.dataset.view === "quiz") {
@@ -18382,7 +18392,8 @@ const MEM_STORE = {};
         return;
       }
       state.reciteIndex = Math.min(Math.max(0, state.reciteIndex), cards.length - 1);
-      elements.reciteList.innerHTML = `${reciteOutlineHtml(cards, state.reciteIndex)}
+      const outlineHtml = state.outlineCollapsed ? "" : reciteOutlineHtml(cards, state.reciteIndex);
+      elements.reciteList.innerHTML = `${outlineHtml}
         <div class="recite-main">
           ${recitePageHtml(cards[state.reciteIndex], state.reciteIndex, cards.length)}
           <div class="actions">
@@ -18561,10 +18572,10 @@ const MEM_STORE = {};
     function render() {
       renderNavigation();
       renderSidebar();
-      renderRecite();
-      renderQuiz();
-      renderWrong();
-      renderStats();
+      if (state.view === "recite") renderRecite();
+      if (state.view === "quiz") renderQuiz();
+      if (state.view === "wrong") renderWrong();
+      if (state.view === "stats") renderStats();
       renderTimer();
       elements.moduleTag.textContent = state.module === "real" ? "真题" : "模拟题";
     }
