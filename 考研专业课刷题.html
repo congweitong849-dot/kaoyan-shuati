@@ -12096,7 +12096,23 @@ const MEM_STORE = {};
       }
     }
 
+    function migrateLegacyResults(target) {
+      const numericKeys = Object.keys(target.results || {}).filter(key => /^\d+$/.test(key));
+      if (!numericKeys.length) return;
+      target.resultPos = target.resultPos || {};
+      numericKeys.forEach(positionKey => {
+        const position = Number(positionKey);
+        const item = target.queue && target.queue[position];
+        if (item && item.type === "question" && item.key && !target.results[item.key]) {
+          target.results[item.key] = target.results[positionKey];
+          target.resultPos[position] = item.key;
+        }
+        delete target.results[positionKey];
+      });
+    }
+
     const state = loadState();
+    migrateLegacyResults(state);
 
     const elements = {
       views: {
