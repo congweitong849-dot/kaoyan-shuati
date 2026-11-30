@@ -18154,8 +18154,7 @@ const MEM_STORE = {};
       if (info) info.textContent = `已答 ${answered} / ${total} 空 · 卡片显示当前组`;
     }
 
-    function goToQuestion(position) {
-      const target = Number(position);
+    function moveToQuestion(target) {
       if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
       if (state.queue[target].type !== "question") return;
       state.index = target;
@@ -18166,30 +18165,37 @@ const MEM_STORE = {};
       render();
     }
 
-    function goPrev() {
-      if (state.index > 0) {
-        state.index -= 1;
-        state.selected = null;
-        state.submitted = false;
-        state.questionStartedAt = Date.now();
-        saveState();
-        render();
+    function goToQuestion(position) {
+      moveToQuestion(Number(position));
+    }
+
+    function previousQuestionPosition(fromIndex) {
+      for (let target = fromIndex - 1; target >= 0; target -= 1) {
+        if (state.queue[target].type === "question") return target;
       }
+      return -1;
+    }
+
+    function nextQuestionPosition(fromIndex) {
+      for (let target = fromIndex + 1; target < state.queue.length; target += 1) {
+        if (state.queue[target].type === "question") return target;
+      }
+      return -1;
+    }
+
+    function goPrev() {
+      moveToQuestion(previousQuestionPosition(state.index));
     }
 
     function goNext() {
-      if (state.index < state.queue.length - 1) {
-        state.index += 1;
-        state.selected = null;
-        state.submitted = false;
-        state.questionStartedAt = Date.now();
-        saveState();
-        render();
-      } else {
-        state.index = state.queue.length;
-        saveState();
-        render();
+      const target = nextQuestionPosition(state.index);
+      if (target >= 0) {
+        moveToQuestion(target);
+        return;
       }
+      state.index = state.queue.length;
+      saveState();
+      render();
     }
 
     function renderNavigation() {
@@ -18490,6 +18496,7 @@ const MEM_STORE = {};
       state.onlyDue = false;
       buildQueue();
       state.view = "quiz";
+      saveState();
       render();
     }
 
@@ -18633,7 +18640,7 @@ const MEM_STORE = {};
       state.chapter = "全部";
       state.reciteIndex = 0;
       state.chapterPages = {};
-      if (!state.queue.length) buildQueue();
+      buildQueue();
       saveState();
       render();
     });
@@ -18644,7 +18651,7 @@ const MEM_STORE = {};
       state.chapter = "全部";
       state.reciteIndex = 0;
       state.homePanel = state.module === "real" ? "real" : "mode";
-      if (!state.queue.length) buildQueue();
+      buildQueue();
       saveState();
       render();
     });
@@ -18661,7 +18668,7 @@ const MEM_STORE = {};
       state.reciteIndex = 0;
       state.queueMode = state.queueMode === "random" ? "random" : "module";
       state.cardFilter = "all";
-      if (!state.queue.length) buildQueue();
+      buildQueue();
       saveState();
       render();
     });
