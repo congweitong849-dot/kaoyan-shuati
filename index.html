@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="app-version" content="2026-11-30-progress-v2">
   <title>考研专业课刷题</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='36' font-family='Arial' font-weight='bold' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
   <style>
@@ -678,9 +680,9 @@
     .answer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(38px,1fr)); gap:6px; max-height:220px; overflow:auto; }
     .answer-cell { border:1px solid #dbe3ef; border-radius:8px; background:#fff; min-width:36px; height:34px; padding:0; font-size:12px; font-weight:800; color:#475569; cursor:pointer; }
     .answer-cell:hover { border-color:var(--brand); color:var(--brand); background:#eef2ff; }
-    .answer-cell.active { border-color:var(--brand); background:var(--brand); color:#fff; }
-    .answer-cell.done { border-color:#86efac; background:#ecfdf3; color:#15803d; }
-    .answer-cell.done.active { background:var(--brand); color:#fff; }
+    .answer-cell.correct { border-color:#86efac; background:#dcfce7; color:#166534; }
+    .answer-cell.wrong { border-color:#fca5a5; background:#fee2e2; color:#991b1b; }
+    .answer-cell.active { outline:2px solid var(--brand); outline-offset:1px; }
     .answer-cell.marker { background:#f1f5f9; color:#94a3b8; cursor:default; }
     .recite-page { border:1px solid var(--line); border-radius:16px; background:#fff; padding:20px 22px; min-height:440px; }
     .recite-page-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--line); }
@@ -730,6 +732,63 @@
       .q-meta .tag { font-size:14px; padding:5px 8px; }
       .progress-wrap { position:sticky; top:66px; z-index:5; background:#fff; padding:8px 0; margin:-8px 0 4px; }
     }
+    html { scroll-padding-top:80px; -webkit-text-size-adjust:100%; }
+    main, .card, .q-meta { min-width:0; }
+    button, select { touch-action:manipulation; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid #818cf8; outline-offset:3px; }
+    .btn:disabled { opacity:.45; cursor:default; transform:none; box-shadow:none; }
+    .stem { overflow-wrap:anywhere; }
+    .quiz-instruction { margin:12px 0 0; padding:10px 12px; border-radius:10px; background:#eef2ff; color:#4338ca; font-size:14px; line-height:1.6; }
+    .mask { min-width:64px; white-space:nowrap; font-size:.85em; }
+    .mask.current { min-width:82px; }
+    .quiz-actions { position:sticky; bottom:0; z-index:10; padding:12px 0 max(12px, env(safe-area-inset-bottom)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); }
+    .quiz-actions .btn { min-height:44px; }
+    .answer-sheet { margin-top:16px; background:#fff; }
+    .answer-sheet-head { flex-wrap:wrap; }
+    .answer-legend { display:flex; flex-wrap:wrap; gap:12px; margin:0 0 12px; font-size:12px; color:var(--muted); }
+    .answer-legend span { display:inline-flex; align-items:center; gap:5px; }
+    .answer-legend i { width:12px; height:12px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; }
+    .answer-legend .legend-correct { background:#dcfce7; border-color:#86efac; }
+    .answer-legend .legend-wrong { background:#fee2e2; border-color:#fca5a5; }
+    .answer-legend .legend-current { outline:2px solid var(--brand); outline-offset:1px; }
+    .answer-grid { padding:4px; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); max-height:260px; overscroll-behavior:contain; }
+    .answer-cell { min-width:0; min-height:44px; height:auto; padding:6px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+    .answer-cell small { font-size:9px; font-weight:500; line-height:1.2; }
+    .answer-cell:hover { background:#fff; }
+    .answer-cell.correct:hover { background:#dcfce7; }
+    .answer-cell.wrong:hover { background:#fee2e2; }
+    .save-status { display:block; margin-top:10px; color:var(--muted); font-size:12px; line-height:1.6; }
+    .save-status.warning { color:#b45309; }
+    .resume-entry { max-width:560px; margin:0 auto 20px; padding:14px; border:1px solid #c7d2fe; border-radius:14px; background:#eef2ff; text-align:left; }
+    .resume-entry p { margin:0 0 10px; color:#4338ca; font-size:14px; line-height:1.7; }
+    @media (max-width:760px) {
+      .app { padding:12px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      header { margin-bottom:12px; }
+      header h1 { font-size:20px; letter-spacing:0; }
+      .logo-mark { width:38px; height:38px; flex:0 0 38px; border-radius:12px; }
+      .sidebar > .nav { border-radius:16px; padding:4px; gap:2px; top:4px; }
+      .nav-btn { flex:1 0 auto; min-height:44px; padding:9px 7px; font-size:12px; }
+      .progress-wrap { position:static; padding:0; margin:0 0 14px; }
+      .q-head { gap:8px; }
+      .q-meta { gap:5px; }
+      .q-meta .tag { font-size:12px; padding:4px 7px; overflow-wrap:anywhere; }
+      .timer { font-size:12px; }
+      .stem { margin:16px 0; font-size:17px; line-height:1.9; font-weight:600; }
+      .options { gap:9px; }
+      .option { min-height:52px; padding:12px; font-size:16px; line-height:1.6; }
+      .option span:last-child { min-width:0; overflow-wrap:anywhere; }
+      .quiz-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+      #backToReciteBtn { grid-column:1 / -1; grid-row:2; min-height:36px; padding:6px; font-size:12px; color:var(--muted); border:0; background:transparent; }
+      .answer-grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); max-height:240px; gap:7px; }
+      .answer-sheet { padding:12px; }
+      .home-card { min-height:0; }
+      .home-root { padding:12px 0; }
+      .home-modules { gap:12px; }
+      .home-main { width:auto; flex:1 1 120px; min-height:104px; font-size:28px; padding:18px; }
+      .mode-grid { grid-template-columns:1fr; }
+      .mode-tile { min-height:72px; padding:20px 16px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; transition:none !important; } }
   </style>
 </head>
 <body>
@@ -821,6 +880,10 @@
         <section id="homeView">
           <div class="card home-card">
             <div id="homeRoot" class="home-root">
+              <div class="resume-entry hidden" id="resumeEntry">
+                <p id="resumeText"></p>
+                <button class="btn primary" id="resumeBtn">继续上次作答 →</button>
+              </div>
               <div class="home-modules">
                 <button class="home-main" id="homeRealBtn">真题</button>
                 <button class="home-main mock" id="homeMockEntryBtn">模拟题</button>
@@ -907,18 +970,16 @@
               <div class="timer" id="timerText">本题 00:00</div>
             </div>
 
+            <p class="quiz-instruction" id="quizInstruction"></p>
             <div class="stem" id="stemText">题干</div>
             <div class="options" id="options"></div>
-            <div class="analysis hidden" id="analysis"></div>
+            <div class="analysis hidden" id="analysis" aria-live="polite"></div>
+            <button class="btn small hidden" id="retryAnswerBtn">重做本题</button>
 
-            <div class="actions">
+            <div class="actions quiz-actions">
               <button class="btn" id="backToReciteBtn">回到背题板</button>
               <button class="btn" id="prevBtn">← 上一题</button>
-              <button class="btn primary hidden" id="nextBtn">下一题</button>
-            </div>
-            <div class="answer-sheet" id="answerSheet">
-              <div class="answer-sheet-head"><b>答题卡 · 点题号直接跳转</b><small id="answerSheetInfo"></small></div>
-              <div class="answer-grid" id="answerGrid"></div>
+              <button class="btn primary" id="nextBtn">跳过此题 →</button>
             </div>
           </div>
 
@@ -958,6 +1019,14 @@
               </div>
             </div>
           </div>
+          <div class="answer-sheet" id="answerSheet">
+            <div class="answer-sheet-head"><b>答题卡 · 点题号跳转</b><small id="answerSheetInfo" aria-live="polite"></small></div>
+            <div class="answer-legend" aria-label="答题卡颜色说明">
+              <span><i></i>未作答</span><span><i class="legend-correct"></i>正确</span><span><i class="legend-wrong"></i>错误</span><span><i class="legend-current"></i>当前位置</span>
+            </div>
+            <div class="answer-grid" id="answerGrid" aria-label="答题卡"></div>
+          </div>
+          <small class="save-status" id="saveStatus" role="status">进度自动保存在当前浏览器</small>
         </section>
 
         <section id="wrongView" class="hidden">
@@ -12038,7 +12107,6 @@ const MEM_STORE = {};
         hideAnswers: false,
         reciteSearch: "",
         reciteIndex: 0,
-        outlineCollapsed: false,
         outlineOpenChapters: [],
         questionType: "all",
         wrongFocusKey: "",
@@ -12057,7 +12125,9 @@ const MEM_STORE = {};
         retryCount: {},
         results: {},
         resultPos: {},
-        savedPositions: {}
+        savedPositions: {},
+        savedSessions: {},
+        queueContext: ""
       };
     }
 
@@ -12084,7 +12154,7 @@ const MEM_STORE = {};
           starFilter: Number.isInteger(saved.starFilter) && saved.starFilter >= 0 ? saved.starFilter : base.starFilter,
           reciteSearch: typeof saved.reciteSearch === "string" ? saved.reciteSearch : base.reciteSearch,
           reciteIndex: Number.isInteger(saved.reciteIndex) && saved.reciteIndex >= 0 ? saved.reciteIndex : base.reciteIndex,
-          outlineCollapsed: Boolean(saved.outlineCollapsed),
+          outlineCollapsed: typeof saved.outlineCollapsed === "boolean" ? saved.outlineCollapsed : base.outlineCollapsed,
           outlineOpenChapters: Array.isArray(saved.outlineOpenChapters) ? saved.outlineOpenChapters : base.outlineOpenChapters,
           hideAnswers: Boolean(saved.hideAnswers),
           questionType: ["all", "single", "essay", "short", "term", "blank", "choice"].includes(saved.questionType) ? saved.questionType : base.questionType,
@@ -12102,10 +12172,12 @@ const MEM_STORE = {};
           history: Array.isArray(saved.history) ? saved.history.slice(0, 60) : [],
           sched: saved.sched && typeof saved.sched === "object" ? saved.sched : {},
           retryCount: saved.retryCount && typeof saved.retryCount === "object" ? saved.retryCount : {},
-          questionStartedAt: Number.isFinite(saved.questionStartedAt) ? saved.questionStartedAt : base.questionStartedAt,
+          questionStartedAt: Date.now() - (Number.isFinite(saved.questionElapsedMs) ? Math.max(0, saved.questionElapsedMs) : 0),
           results: saved.results && typeof saved.results === "object" ? saved.results : {},
           resultPos: saved.resultPos && typeof saved.resultPos === "object" ? saved.resultPos : {},
           savedPositions: saved.savedPositions && typeof saved.savedPositions === "object" ? saved.savedPositions : {},
+          savedSessions: saved.savedSessions && typeof saved.savedSessions === "object" ? saved.savedSessions : {},
+          queueContext: typeof saved.queueContext === "string" ? saved.queueContext : "",
           sessionStartedAt: Number.isFinite(saved.sessionStartedAt) ? saved.sessionStartedAt : base.sessionStartedAt
         };
       } catch (error) {
@@ -12219,6 +12291,7 @@ const MEM_STORE = {};
     let timerInterval = null;
 
     function saveState() {
+      rememberQueueContext();
       const payload = {
         module: state.module,
         chapter: state.chapter,
@@ -12249,9 +12322,12 @@ const MEM_STORE = {};
         sched: state.sched,
         retryCount: state.retryCount,
         questionStartedAt: state.questionStartedAt,
+        questionElapsedMs: Math.max(0, Date.now() - state.questionStartedAt),
         results: state.results,
         resultPos: state.resultPos,
         savedPositions: state.savedPositions,
+        savedSessions: state.savedSessions,
+        queueContext: state.queueContext,
         sessionStartedAt: state.sessionStartedAt
       };
       const payloadText = JSON.stringify(payload);
@@ -12259,6 +12335,11 @@ const MEM_STORE = {};
         localStorage.setItem(STORE_KEY, payloadText);
       } catch (error) {
         MEM_STORE[STORE_KEY] = payloadText;
+        const status = document.getElementById("saveStatus");
+        if (status) {
+          status.textContent = "浏览器存储未生效：本次可继续作答，关闭后进度可能丢失。请在系统浏览器中打开并允许网站存储。";
+          status.classList.add("warning");
+        }
       }
     }
 
@@ -17955,6 +18036,7 @@ const MEM_STORE = {};
     }
 
     function typeFilteredCards(cards) {
+      if (state.module !== "real") return cards;
       if (state.questionType === "all") return cards;
       if (state.questionType === "single") return cards.filter(card => cardTypeOf(card) === "single");
       if (state.questionType === "short") return cards.filter(card => cardTypeOf(card) === "essay" && String(card.source || "").includes("简答题"));
@@ -18050,34 +18132,95 @@ const MEM_STORE = {};
       };
     }
 
+    function repairQuestionOptions() {
+      const cards = [...CARDS, ...REAL_CARDS];
+      let repaired = 0;
+      cards.forEach(card => card.blanks.forEach(blank => {
+        const original = Array.isArray(blank.options) ? blank.options : [];
+        if (original.some(option => normalize(option) === normalize(blank.answer))) return;
+        const nearby = cards.filter(candidate => candidate.chapter === card.chapter && candidate.id !== card.id);
+        const answers = [...nearby, ...cards].flatMap(candidate => candidate.blanks.map(candidateBlank => candidateBlank.answer));
+        const seen = new Set();
+        blank.options = [blank.answer, ...answers].filter(answer => {
+          if (typeof answer !== "string" || !answer.trim() || seen.has(normalize(answer))) return false;
+          seen.add(normalize(answer));
+          return true;
+        }).slice(0, 4);
+        repaired += 1;
+      }));
+      return repaired;
+    }
+
     function makeMarker(cardId) {
       return { type: "groupReview", cardId };
     }
 
     function contextKey() {
-      return [state.module, state.chapter, state.questionType, state.queueMode, state.cardFilter].join('|');
+      return JSON.stringify([state.module, state.chapter, state.module === "real" ? state.questionType : "all", state.queueMode, state.cardFilter, state.onlyDue]);
+    }
+
+    function rememberQueueContext() {
+      if (!state.queueContext || !state.queue.length) return;
+      const item = currentItem();
+      const key = item && item.type === "question" ? item.key : "";
+      state.savedPositions[state.queueContext] = { key, index: state.index, at: Date.now() };
+      state.savedSessions[state.queueContext] = {
+        queue: state.queue,
+        index: state.index,
+        sessionStartedAt: state.sessionStartedAt,
+        at: Date.now()
+      };
+      Object.keys(state.savedSessions).sort((left, right) => (state.savedSessions[right]?.at || 0) - (state.savedSessions[left]?.at || 0)).slice(12).forEach(key => {
+        if (key !== state.queueContext) delete state.savedSessions[key];
+      });
+    }
+
+    function cleanQueue(queue) {
+      const seen = new Set();
+      return (Array.isArray(queue) ? queue : []).filter(item => {
+        if (!item || item.type !== "question" || !Number.isInteger(item.blankIndex)) return false;
+        const card = cardById(item.cardId);
+        if (!card || !card.blanks[item.blankIndex]) return false;
+        const key = blankKey(item.cardId, item.blankIndex);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        item.key = key;
+        item.retry = false;
+        const options = card.blanks[item.blankIndex].options;
+        if (!Array.isArray(item.options) || item.options.length !== options.length || options.some(option => !item.options.includes(option))) {
+          item.options = shuffle(options);
+        }
+        return true;
+      });
+    }
+
+    function restoreCurrentAnswer() {
+      const item = currentItem();
+      const result = item && state.results[item.key];
+      const reviewing = result && !item.redo && typeof result.option === "string" && typeof result.correct === "boolean";
+      state.selected = reviewing ? result.option : null;
+      state.submitted = Boolean(reviewing);
+      state.questionStartedAt = Date.now();
     }
 
     function restoreQueueContext() {
-      const key = contextKey();
-      const saved = state.savedPositions && state.savedPositions[key];
-      if (!saved) return;
-      const index = state.queue.findIndex(item => item.type === "question" && item.key === saved.key);
-      if (index >= 0) {
-        state.index = index;
-        state.selected = null;
-        state.submitted = false;
-        state.questionStartedAt = Date.now();
-      }
+      const saved = state.savedSessions[contextKey()];
+      if (!saved || !Array.isArray(saved.queue)) return false;
+      const oldItem = saved.queue[saved.index];
+      const finished = saved.index >= saved.queue.length;
+      state.queue = cleanQueue(saved.queue);
+      if (!state.queue.length) return false;
+      const position = oldItem ? state.queue.findIndex(item => item.key === oldItem.key) : -1;
+      state.index = finished ? state.queue.length : Math.max(0, position);
+      state.sessionStartedAt = Number.isFinite(saved.sessionStartedAt) ? saved.sessionStartedAt : Date.now();
+      state.queueContext = contextKey();
+      restoreCurrentAnswer();
+      return true;
     }
 
-    function buildQueue() {
-      const previousKey = contextKey();
-      const previousItem = currentItem();
-      if (previousItem && previousItem.type === "question" && state.queue.length) {
-        state.savedPositions = state.savedPositions || {};
-        state.savedPositions[previousKey] = { key: previousItem.key, at: Date.now() };
-      }
+    function buildQueue(force = false) {
+      rememberQueueContext();
+      if (!force && state.queueMode !== "wrong" && restoreQueueContext()) return;
       let cards = [];
       if (state.queueMode === "group") {
         const card = cardById(state.cardFilter);
@@ -18108,7 +18251,6 @@ const MEM_STORE = {};
           question.options = shuffle(card.blanks[index].options);
           queue.push(question);
         });
-        queue.push(makeMarker(card.id));
       });
 
       state.queue = queue;
@@ -18118,7 +18260,16 @@ const MEM_STORE = {};
       state.retryCount = {};
       state.sessionStartedAt = Date.now();
       state.questionStartedAt = Date.now();
-      restoreQueueContext();
+      state.queueContext = contextKey();
+      if (force) {
+        state.queue.forEach(item => { delete state.results[item.key]; });
+      } else {
+        const legacyKey = [state.module, state.chapter, state.questionType, state.queueMode, state.cardFilter].join('|');
+        const saved = state.savedPositions[state.queueContext] || state.savedPositions[legacyKey];
+        const position = saved ? state.queue.findIndex(item => item.key === saved.key) : -1;
+        if (position >= 0) state.index = position;
+        restoreCurrentAnswer();
+      }
     }
 
     function currentItem() {
@@ -18139,15 +18290,15 @@ const MEM_STORE = {};
         const blank = card.blanks[index];
         if (!blank) return escapeHtml(match);
         if (mode === "expanded") return `<mark>${escapeHtml(blank.answer)}</mark>`;
-        if (mode === "blank") return `<span class="mask">　　　</span>`;
-        if (index === activeIndex) return `<span class="mask current">　　　</span>`;
-        return `<span class="mask">　　　</span>`;
+        if (mode === "blank") return `<span class="mask">第 ${index + 1} 空</span>`;
+        if (index === activeIndex) return `<span class="mask current" aria-label="本题作答空格">第 ${index + 1} 空</span>`;
+        return `<span class="mask">第 ${index + 1} 空</span>`;
       });
     }
 
     function submitAnswer(option) {
       const data = currentQuestionData();
-      if (!data || state.submitted) return;
+      if (!data || state.submitted || typeof option !== "string" || !(data.item.options || data.blank.options).includes(option)) return;
       state.selected = option;
       const correct = normalize(option) === normalize(data.blank.answer);
       const usedSeconds = Math.max(1, Math.round((Date.now() - state.questionStartedAt) / 1000));
@@ -18180,55 +18331,55 @@ const MEM_STORE = {};
       });
       state.history = state.history.slice(0, 60);
       state.submitted = true;
+      data.item.redo = false;
       state.results = state.results || {};
       state.resultPos = state.resultPos || {};
       state.resultPos[state.index] = data.item.key;
-      state.results[data.item.key] = { correct, option, at: Date.now() };
-
-      if (!correct && (state.retryCount[data.item.key] || 0) < 2) {
-        state.retryCount[data.item.key] = (state.retryCount[data.item.key] || 0) + 1;
-        let insertAt = state.queue.findIndex((item, position) => position > state.index && item.type === "groupReview");
-        if (insertAt === -1) insertAt = state.queue.length;
-        const retryQuestion = makeQuestion(data.card, data.item.blankIndex, true);
-        retryQuestion.options = shuffle(data.blank.options);
-        state.queue.splice(insertAt, 0, retryQuestion);
-      }
+      state.results[data.item.key] = { correct, option, at: Date.now(), seconds: usedSeconds };
 
       saveState();
       render();
     }
 
-        function renderAnswerSheet(card, total, answered) {
+    function renderAnswerSheet() {
       const grid = document.getElementById("answerGrid");
       const info = document.getElementById("answerSheetInfo");
       if (!grid) return;
       const questionPositions = state.queue
         .map((item, position) => item.type === "question" ? position : -1)
         .filter(position => position >= 0);
-      const groupLabels = new Map();
-      questionPositions.forEach(position => {
-        const item = state.queue[position];
-        if (!groupLabels.has(item.cardId)) groupLabels.set(item.cardId, groupLabels.size + 1);
-      });
       const cells = Array.from(grid.children);
-      const rebuild = cells.length !== questionPositions.length || cells.some((cell, index) => cell.dataset.answerPosition !== String(questionPositions[index]));
+      const rebuild = cells.length !== questionPositions.length || cells.some((cell, index) => cell.dataset.answerKey !== state.queue[questionPositions[index]].key);
       if (rebuild) {
         grid.innerHTML = questionPositions.map((position, index) => {
           const item = state.queue[position];
-          const label = String(groupLabels.get(item.cardId)) + "-" + String(item.blankIndex + 1);
-          return `<button class="answer-cell" data-answer-position="${position}" title="第 ${index + 1} 空">${label}</button>`;
+          return `<button class="answer-cell" data-answer-position="${position}" data-answer-key="${escapeHtml(item.key)}"><span>${index + 1}</span><small></small></button>`;
         }).join("");
       }
+      let answered = 0;
+      let correct = 0;
       Array.from(grid.children).forEach((cell, index) => {
         const position = questionPositions[index];
         const item = state.queue[position];
-        const done = Boolean(state.results && (state.results[item.key] || (state.resultPos && state.resultPos[position])));
-        cell.classList.toggle("active", index === state.index);
+        const result = state.results[item.key];
+        const done = Boolean(result && typeof result.correct === "boolean");
+        const active = position === state.index;
+        if (done) answered += 1;
+        if (done && result.correct) correct += 1;
+        const label = done ? result.correct ? "正确" : "错误" : "未答";
+        cell.classList.toggle("active", active);
         cell.classList.toggle("done", done);
+        cell.classList.toggle("correct", done && result.correct);
+        cell.classList.toggle("wrong", done && !result.correct);
+        cell.setAttribute("aria-current", active ? "step" : "false");
+        cell.setAttribute("aria-label", `第 ${index + 1} 题，${label}${active ? "，当前题" : ""}`);
+        cell.title = `第 ${index + 1} 题 · 第 ${item.blankIndex + 1} 空 · ${label}`;
+        cell.querySelector("small").textContent = done ? `${result.correct ? "✓" : "×"} ${label}` : "未答";
       });
-      if (info) info.textContent = `已答 ${answered} / ${total} 空 · 卡片显示当前组`;
+      if (info) info.textContent = `已答 ${answered} / ${questionPositions.length} 题 · 对 ${correct} · 错 ${answered - correct}`;
+      document.getElementById("answerSheet").classList.toggle("hidden", !questionPositions.length);
     }
-function moveToQuestion(target) {
+    function moveToQuestion(target) {
       if (!Number.isInteger(target) || target < 0 || target >= state.queue.length) return;
       if (state.queue[target].type !== "question") return;
       moveToQueueItem(target);
@@ -18239,11 +18390,18 @@ function moveToQuestion(target) {
       const item = state.queue[target];
       if (!item || !["question", "groupReview"].includes(item.type)) return;
       state.index = target;
-      state.selected = null;
-      state.submitted = false;
-      state.questionStartedAt = Date.now();
+      restoreCurrentAnswer();
       saveState();
       render();
+      elements.questionCard.scrollIntoView({ behavior: "auto", block: "start" });
+      const activeCell = document.querySelector("#answerGrid .active");
+      if (activeCell) {
+        const grid = document.getElementById("answerGrid");
+        const offset = activeCell.offsetTop - grid.offsetTop;
+        if (offset < grid.scrollTop || offset + activeCell.offsetHeight > grid.scrollTop + grid.clientHeight) {
+          grid.scrollTop = Math.max(0, offset - grid.clientHeight / 2);
+        }
+      }
     }
 
     function goToQuestion(position) {
@@ -18276,14 +18434,6 @@ function moveToQuestion(target) {
     }
 
     function goNext() {
-      const current = currentItem();
-      if (!current || current.type === "question") {
-        const review = groupReviewAfter(state.index);
-        if (review >= 0) {
-          moveToQueueItem(review);
-          return;
-        }
-      }
       const target = nextQuestionPosition(state.index);
       if (target >= 0) {
         moveToQuestion(target);
@@ -18292,6 +18442,7 @@ function moveToQuestion(target) {
       state.index = state.queue.length;
       saveState();
       render();
+      elements.finishCard.scrollIntoView({ behavior: "auto", block: "start" });
     }
 
     function renderNavigation() {
@@ -18320,11 +18471,21 @@ function moveToQuestion(target) {
         quiz: elements.homeQuizPanel
       };
       Object.entries(panels).forEach(([name, node]) => node.classList.toggle("hidden", name !== state.homePanel));
+      elements.homeQuizTitle.textContent = state.module === "real" ? "真题作答模式" : "模拟题作答模式";
+      const resumeEntry = document.getElementById("resumeEntry");
+      resumeEntry.classList.toggle("hidden", !state.queue.length);
+      if (state.queue.length) {
+        const firstCard = cardById(state.queue[0].cardId);
+        const moduleName = REAL_CARDS.includes(firstCard) ? "真题" : "模拟题";
+        document.getElementById("resumeText").textContent = state.index >= state.queue.length
+          ? `${moduleName} · 上次练习已完成，可查看答题卡或重做错题。`
+          : `${moduleName} · 上次停在第 ${state.index + 1} / ${state.queue.length} 题，答题记录已保留。`;
+      }
     }
 
     function renderSidebar() {
       elements.moduleSelect.value = state.module;
-      const chapterOptions = chapterOrder(selectedCards());
+      const chapterOptions = chapterOrder(typeFilteredCards(state.module === "real" ? REAL_CARDS : CARDS));
       const chapterList = ["全部", ...chapterOptions];
       const currentChapter = chapterList.includes(state.chapter) ? state.chapter : "全部";
       if (currentChapter !== state.chapter) state.chapter = "全部";
@@ -18338,7 +18499,7 @@ function moveToQuestion(target) {
       const globalStarField = document.getElementById("starFilterField");
       if (globalStarField) {
         const hasSidebarFreq = searchCards(selectedCards()).some(card => starInfo(card).count > 0);
-        globalStarField.classList.toggle("hidden", !hasSidebarFreq);
+        globalStarField.classList.toggle("hidden", state.view !== "recite" || !hasSidebarFreq);
       }
       elements.sortSelect.value = state.sortMode;
       elements.dueToggle.checked = state.onlyDue;
@@ -18389,10 +18550,6 @@ function moveToQuestion(target) {
       if (outlineBtn) outlineBtn.textContent = state.outlineCollapsed ? "展开总览" : "收起总览";
       elements.reciteTitle.textContent = state.module === "real" ? "背题板 · 真题" : "背题板 · 模拟题";
       renderReciteToolbar(searchCards(selectedCards()));
-      if (window.innerWidth <= 880 && !localStorage.getItem("quiz-outline-touch-initialized")) {
-        state.outlineCollapsed = true;
-        try { localStorage.setItem("quiz-outline-touch-initialized", "1"); } catch (error) {}
-      }
       elements.reciteList.classList.toggle("outline-collapsed", state.outlineCollapsed);
       if (!cards.length) {
         state.reciteIndex = 0;
@@ -18439,12 +18596,13 @@ function moveToQuestion(target) {
     }
 
     function renderQuiz() {
+      renderAnswerSheet();
       const finished = state.index >= state.queue.length;
       const empty = state.queue.length === 0;
       elements.questionCard.classList.toggle("hidden", empty || finished);
       elements.groupReviewCard.classList.toggle("hidden", empty || finished || currentItem()?.type !== "groupReview");
       elements.emptyCard.classList.toggle("hidden", !empty);
-      elements.finishCard.classList.toggle("hidden", !finished);
+      elements.finishCard.classList.toggle("hidden", empty || !finished);
 
       if (empty) {
         elements.emptyText.textContent = state.onlyDue
@@ -18455,7 +18613,9 @@ function moveToQuestion(target) {
 
       if (finished) {
         const totalSeconds = Math.max(1, Math.round((Date.now() - state.sessionStartedAt) / 1000));
-        elements.finishText.textContent = `本轮 ${state.queue.filter(item => item.type === "question").length} 个空，用时 ${formatDuration(totalSeconds * 1000)}。`;
+        const answered = state.queue.filter(item => typeof state.results[item.key]?.correct === "boolean").length;
+        const total = state.queue.length;
+        elements.finishText.textContent = `共 ${total} 题，已答 ${answered} 题，未答 ${total - answered} 题，用时 ${formatDuration(totalSeconds * 1000)}。可点答题卡回到未答题。`;
         return;
       }
 
@@ -18475,7 +18635,7 @@ function moveToQuestion(target) {
       const card = data.card;
       const blank = data.blank;
       const total = state.queue.filter(queueItem => queueItem.type === "question").length;
-      const answered = state.queue.slice(0, state.index + 1).filter(queueItem => queueItem.type === "question").length;
+      const answered = state.queue.filter(queueItem => typeof state.results[queueItem.key]?.correct === "boolean").length;
       const percent = Math.round((answered / total) * 100);
 
       elements.chapterTag.textContent = card.years ? `${card.years.join("/")} 年真题` : card.chapter;
@@ -18483,15 +18643,23 @@ function moveToQuestion(target) {
       elements.sourceTag.textContent = sourceLabel;
       elements.sourceTag.classList.toggle("hidden", !sourceLabel);
       elements.termTag.textContent = card.term;
-      elements.blankTag.textContent = `空 ${item.blankIndex + 1}/${card.blanks.length}`;
+      elements.blankTag.textContent = card.blanks.length > 1 ? `第 ${item.blankIndex + 1} / ${card.blanks.length} 空` : "单空题";
       elements.retryTag.classList.toggle("hidden", !item.retry);
-      elements.progressText.textContent = `第 ${answered} / ${total} 空`;
+      elements.progressText.textContent = `第 ${state.index + 1} / ${total} 题 · 已答 ${answered}`;
       elements.progressPercent.textContent = `${percent}%`;
       elements.progressBar.style.width = `${percent}%`;
       elements.stemText.innerHTML = renderCardText(card, "quiz", item.blankIndex);
+      document.getElementById("quizInstruction").textContent = card.blanks.length > 1
+        ? `本题只答第 ${item.blankIndex + 1} 空 · 原题 ${card.blanks.length} 个空已拆成 ${card.blanks.length} 道题`
+        : "选择一个答案，作答后查看解析";
 
       renderOptions(blank);
-      renderAnswerSheet(questionCard, total, answered);
+      const prev = document.getElementById("prevBtn");
+      prev.disabled = previousQuestionPosition(state.index) < 0;
+      document.getElementById("retryAnswerBtn").classList.toggle("hidden", !state.submitted);
+      elements.nextBtn.classList.remove("hidden");
+      const last = nextQuestionPosition(state.index) < 0;
+      elements.nextBtn.textContent = last ? "查看本轮结果 →" : state.submitted ? "下一题 →" : "跳过此题 →";
 
       if (state.submitted) {
         const correct = normalize(state.selected) === normalize(blank.answer);
@@ -18500,10 +18668,8 @@ function moveToQuestion(target) {
           <div>正确答案：${escapeHtml(blank.answer)}</div>
           <div>${escapeHtml(blank.why)}</div>`;
         elements.analysis.classList.remove("hidden");
-        elements.nextBtn.classList.remove("hidden");
       } else {
         elements.analysis.classList.add("hidden");
-        elements.nextBtn.classList.add("hidden");
       }
     }
 
@@ -18573,7 +18739,8 @@ function moveToQuestion(target) {
         elements.timerText.textContent = "本题 00:00";
         return;
       }
-      const elapsed = state.submitted ? 0 : Date.now() - state.questionStartedAt;
+      const result = state.results[currentItem().key];
+      const elapsed = state.submitted ? (result?.seconds || 0) * 1000 : Date.now() - state.questionStartedAt;
       elements.timerText.textContent = `本题 ${formatDuration(elapsed)}`;
     }
 
@@ -18594,6 +18761,31 @@ function moveToQuestion(target) {
       render();
     }
 
+    function resumeQuiz() {
+      if (state.queueContext) {
+        try {
+          const [module, chapter, questionType, queueMode, cardFilter, onlyDue] = JSON.parse(state.queueContext);
+          Object.assign(state, { module, chapter, questionType, queueMode, cardFilter, onlyDue });
+        } catch (error) {
+          state.queueContext = contextKey();
+        }
+      }
+      state.view = "quiz";
+      state.homePanel = "quiz";
+      saveState();
+      render();
+      elements.views.quiz.scrollIntoView({ behavior:"auto", block:"start" });
+    }
+
+    function retryCurrentAnswer() {
+      const item = currentItem();
+      if (!item || item.type !== "question") return;
+      item.redo = true;
+      restoreCurrentAnswer();
+      saveState();
+      render();
+    }
+
     function startGroup(cardId) {
       state.queueMode = "group";
       state.cardFilter = cardId;
@@ -18605,6 +18797,8 @@ function moveToQuestion(target) {
     }
 
     function startAll() {
+      state.chapter = "全部";
+      state.questionType = "all";
       startModule();
     }
 
@@ -18634,14 +18828,15 @@ function moveToQuestion(target) {
 
     function handleKeyboard(event) {
       if (event.target && ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
-      if (state.view !== "quiz") return;
       if (state.view === "recite") {
         if (event.key === "ArrowUp" || event.key === "PageUp") { event.preventDefault(); goRecite(-1); return; }
         if (event.key === "ArrowDown" || event.key === "PageDown") { event.preventDefault(); goRecite(1); return; }
+        return;
       }
+      if (state.view !== "quiz") return;
       if (event.key === "Enter") {
         event.preventDefault();
-        if (state.submitted) goNext();
+        goNext();
         return;
       }
       const keyMap = { a: 0, b: 1, c: 2, d: 3, A: 0, B: 1, C: 2, D: 3 };
@@ -18650,7 +18845,7 @@ function moveToQuestion(target) {
         if (!item || item.type !== "question") return;
         const options = item.options || cardById(item.cardId).blanks[item.blankIndex].options;
         event.preventDefault();
-        submitAnswer(options[keyMap[event.key]]);
+        if (keyMap[event.key] < options.length) submitAnswer(options[keyMap[event.key]]);
       }
     }
 
@@ -18685,6 +18880,7 @@ function moveToQuestion(target) {
 
     elements.homeBackBtn.addEventListener("click", () => {
       state.homePanel = "root";
+      saveState();
       render();
     });
 
@@ -18699,6 +18895,7 @@ function moveToQuestion(target) {
       state.module = "real";
       state.homePanel = "quiz";
       elements.homeQuizTitle.textContent = "真题作答模式";
+      saveState();
       render();
     });
 
@@ -18713,6 +18910,7 @@ function moveToQuestion(target) {
 
     elements.homeModeBackBtn.addEventListener("click", () => {
       state.homePanel = "root";
+      saveState();
       render();
     });
 
@@ -18727,6 +18925,7 @@ function moveToQuestion(target) {
       state.module = "mock";
       state.homePanel = "quiz";
       elements.homeQuizTitle.textContent = "模拟题作答模式";
+      saveState();
       render();
     });
 
@@ -18744,6 +18943,8 @@ function moveToQuestion(target) {
       state.chapter = "全部";
       state.reciteIndex = 0;
       state.chapterPages = {};
+      state.queueMode = state.queueMode === "random" ? "random" : "module";
+      state.cardFilter = "all";
       buildQueue();
       saveState();
       render();
@@ -18754,6 +18955,8 @@ function moveToQuestion(target) {
       state.starFilter = 0;
       state.chapter = "全部";
       state.reciteIndex = 0;
+      state.cardFilter = "all";
+      state.queueMode = state.queueMode === "random" ? "random" : "module";
       state.homePanel = state.module === "real" ? "real" : "mode";
       buildQueue();
       saveState();
@@ -18789,7 +18992,8 @@ function moveToQuestion(target) {
     elements.resetBtn.addEventListener("click", () => {
       state.queueMode = state.queueMode === "random" ? "random" : "module";
       state.cardFilter = "all";
-      buildQueue();
+      buildQueue(true);
+      saveState();
       render();
       showToast("已重新组卷");
     });
@@ -18864,7 +19068,8 @@ function moveToQuestion(target) {
     elements.backToReciteBtn.addEventListener("click", () => setView("recite"));
     elements.emptyResetBtn.addEventListener("click", startAll);
     elements.againBtn.addEventListener("click", () => {
-      buildQueue();
+      buildQueue(true);
+      saveState();
       render();
     });
     elements.finishWrongBtn.addEventListener("click", () => setView("wrong"));
@@ -18884,8 +19089,7 @@ function moveToQuestion(target) {
       const focusIndex = state.queue.findIndex(item => item.type === "question" && item.key === key);
       if (focusIndex >= 0) state.index = focusIndex;
       state.view = "quiz";
-      saveState();
-      render();
+      retryCurrentAnswer();
     });
 
     elements.redoWrongBtn.addEventListener("click", () => {
@@ -18897,6 +19101,9 @@ function moveToQuestion(target) {
       state.wrongFocusKey = "";
       state.onlyDue = false;
       buildQueue();
+      state.queue.forEach(item => { item.redo = true; });
+      state.index = 0;
+      restoreCurrentAnswer();
       state.view = "quiz";
       saveState();
       render();
@@ -18910,10 +19117,46 @@ function moveToQuestion(target) {
     });
 
     document.addEventListener("keydown", handleKeyboard);
+    document.getElementById("resumeBtn").addEventListener("click", resumeQuiz);
+    document.getElementById("retryAnswerBtn").addEventListener("click", retryCurrentAnswer);
+    let hiddenStartedAt = null;
+    window.addEventListener("pagehide", saveState);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        hiddenStartedAt = Date.now();
+        saveState();
+      } else if (hiddenStartedAt !== null) {
+        state.questionStartedAt += Date.now() - hiddenStartedAt;
+        hiddenStartedAt = null;
+        saveState();
+      }
+    });
 
-    if (!state.queue.length) buildQueue();
-    state.index = Math.min(Math.max(0, state.index), Math.max(0, state.queue.length - 1));
+    const repairedQuestionCount = repairQuestionOptions();
+    const originalQueue = state.queue;
+    const originalItem = originalQueue[state.index]?.type === "question"
+      ? originalQueue[state.index]
+      : originalQueue.slice(state.index).find(item => item.type === "question");
+    const wasFinished = originalQueue.length > 0 && state.index >= originalQueue.length;
+    state.queue = cleanQueue(originalQueue);
+    const originalPosition = originalItem ? state.queue.findIndex(item => item.key === originalItem.key) : -1;
+    state.index = wasFinished ? state.queue.length : Math.max(0, originalPosition);
+    if (!state.queueContext && state.queue.length) {
+      const context = JSON.parse(contextKey());
+      context[0] = REAL_CARDS.includes(cardById(state.queue[0].cardId)) ? "real" : "mock";
+      if (context[0] === "mock") context[2] = "all";
+      state.queueContext = JSON.stringify(context);
+    }
+    if (!state.queue.length || (state.view === "quiz" && state.queueContext !== contextKey())) {
+      buildQueue();
+    } else {
+      const startedAt = state.questionStartedAt;
+      restoreCurrentAnswer();
+      state.questionStartedAt = startedAt;
+    }
+    state.index = Math.min(Math.max(0, state.index), state.queue.length);
     render();
+    saveState();
     timerInterval = setInterval(renderTimer, 1000);
   </script>
 </body>
