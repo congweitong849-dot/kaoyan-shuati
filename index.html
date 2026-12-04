@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#4f46e5">
-  <meta name="app-version" content="2026-12-01-manual-next-v4">
+  <meta name="app-version" content="2026-12-04-share-position-v5">
   <title>考研专业课刷题</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='36' font-family='Arial' font-weight='bold' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
   <style>
@@ -769,6 +769,8 @@
     .save-status.warning { color:#b45309; }
     .resume-entry { max-width:560px; margin:0 auto 20px; padding:14px; border:1px solid #c7d2fe; border-radius:14px; background:#eef2ff; text-align:left; }
     .resume-entry p { margin:0 0 10px; color:#4338ca; font-size:14px; line-height:1.7; }
+    .share-tools { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .share-tools .btn { flex:1 1 150px; min-height:44px; font-size:13px; padding:10px 12px; }
     @media (max-width:760px) {
       .app { padding:12px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
       header { margin-bottom:12px; }
@@ -892,6 +894,10 @@
               <div class="resume-entry hidden" id="resumeEntry">
                 <p id="resumeText"></p>
                 <button class="btn primary" id="resumeBtn">继续上次作答 →</button>
+                <div class="share-tools">
+                  <button class="btn small" id="sharePositionBtn">复制分享位置链接</button>
+                  <button class="btn small" id="restorePositionBtn">从分享链接恢复</button>
+                </div>
               </div>
               <div class="home-modules">
                 <button class="home-main" id="homeRealBtn">真题</button>
@@ -12098,6 +12104,7 @@
 
 const STORE_KEY = "quiz-app-mock-full-v1";
 const MEM_STORE = {};
+    const POSITION_PARAM = "pos";
     const DEFAULT_STATS = { answered: 0, correct: 0, wrong: 0 };
 
     function emptyState() {
@@ -12339,6 +12346,7 @@ const MEM_STORE = {};
         queueContext: state.queueContext,
         sessionStartedAt: state.sessionStartedAt
       };
+      saveState.payload = payload;
       const payloadText = JSON.stringify(payload);
       try {
         localStorage.setItem(STORE_KEY, payloadText);
@@ -12349,6 +12357,70 @@ const MEM_STORE = {};
           status.textContent = "浏览器存储未生效：本次可继续作答，关闭后进度可能丢失。请在系统浏览器中打开并允许网站存储。";
           status.classList.add("warning");
         }
+      }
+    }
+
+    function encodePosition(mark) {
+      const parts = [...mark.slice(0, 8), Array.isArray(mark[8]) ? mark[8].join("|") : ""];
+      return encodeURIComponent(JSON.stringify(parts));
+    }
+
+    function decodePosition(value) {
+      const parts = JSON.parse(decodeURIComponent(value));
+      return parts;
+    }
+
+    function currentPositionMark() {
+      saveState();
+      const item = currentItem();
+      const context = state.queueContext || contextKey();
+      const parts = JSON.parse(context);
+      return [parts[0], parts[1] || "全部", parts[2] || "all", parts[3] || "module", parts[4] || "all", parts[5] ? "1" : "0", item?.key || "", String(state.index), Array.isArray(item?.options) ? item.options.join("|") : ""];
+    }
+
+    function applyPositionMark(parts) {
+      if (!Array.isArray(parts) || parts.length < 8) throw new Error("bad position");
+      const [module, chapter, questionType, queueMode, cardFilter, onlyDue, key, rawIndex] = parts;
+      if (!["mock", "real"].includes(module) || !["module", "random", "group", "wrong"].includes(queueMode)) throw new Error("bad position");
+      const index = Number(rawIndex);
+      if (!Number.isInteger(index) || index < 0) throw new Error("bad position");
+      const currentOptions = typeof parts[8] === "string" && parts[8] ? parts[8].split("|") : null;
+      Object.assign(state, {
+        module,
+        chapter: typeof chapter === "string" ? chapter : "全部",
+        questionType: ["all", "single", "essay", "short", "term", "blank", "choice"].includes(questionType) ? questionType : "all",
+        queueMode,
+        cardFilter: typeof cardFilter === "string" ? cardFilter : "all",
+        onlyDue: onlyDue === "1",
+        view: "quiz",
+        homePanel: "quiz",
+        queueContext: JSON.stringify([module, chapter, module === "real" ? questionType : "all", queueMode, cardFilter, onlyDue === "1"])
+      });
+      buildQueue(true);
+      if (!state.queue.length) throw new Error("empty queue");
+      const position = key ? state.queue.findIndex(item => item.key === key) : -1;
+      state.index = position >= 0 ? position : Math.min(index, state.queue.length - 1);
+      if (queueMode === "random" && position >= 0 && currentOptions) state.queue[position].options = currentOptions;
+      state.selected = null;
+      state.submitted = false;
+      restoreCurrentAnswer();
+      saveState();
+      state.queue[state.index].options = currentOptions;
+    }
+
+    function applyPositionFromUrl() {
+      const value = new URLSearchParams(window.location.search).get(POSITION_PARAM);
+      if (!value) return false;
+      try {
+        applyPositionMark(decodePosition(value));
+        history.replaceState({}, "", window.location.pathname);
+        showToast("已打开分享的位置，继续作答即可");
+        return true;
+      } catch (error) {
+        showToast("分享的位置无效，已打开首页");
+        state.view = "home";
+        state.homePanel = "root";
+        return false;
       }
     }
 
@@ -19123,6 +19195,40 @@ const MEM_STORE = {};
 
     document.addEventListener("keydown", handleKeyboard);
     document.getElementById("resumeBtn").addEventListener("click", resumeQuiz);
+    document.getElementById("sharePositionBtn").addEventListener("click", async () => {
+      try {
+        const link = `${window.location.origin}${window.location.pathname}?${POSITION_PARAM}=${encodePosition(currentPositionMark())}`;
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(link);
+          showToast("位置链接已复制，发到手机再打开即可");
+        } else {
+          window.prompt("复制下面的位置链接：", link);
+        }
+      } catch (error) {
+        showToast("生成位置链接失败");
+      }
+    });
+    document.getElementById("restorePositionBtn").addEventListener("click", async () => {
+      let value = "";
+      try {
+        if (navigator.clipboard && window.isSecureContext) value = await navigator.clipboard.readText();
+      } catch (error) {
+        value = "";
+      }
+      value = window.prompt("粘贴“复制分享位置链接”生成的网址：", value) || "";
+      if (!value.trim()) return;
+      try {
+        const encoded = new URL(value.trim(), window.location.origin).searchParams.get(POSITION_PARAM);
+        if (!encoded) throw new Error("missing position");
+        applyPositionMark(decodePosition(encoded));
+        saveState();
+        render();
+        elements.views.quiz.scrollIntoView({ behavior:"auto", block:"start" });
+        showToast("已恢复分享的位置，可继续作答");
+      } catch (error) {
+        showToast("链接内容无效，未恢复");
+      }
+    });
     document.getElementById("retryAnswerBtn").addEventListener("click", retryCurrentAnswer);
     let hiddenStartedAt = null;
     window.addEventListener("pagehide", saveState);
@@ -19138,6 +19244,7 @@ const MEM_STORE = {};
     });
 
     const repairedQuestionCount = repairQuestionOptions();
+    const importedPosition = applyPositionFromUrl();
     const originalQueue = state.queue;
     const originalItem = originalQueue[state.index]?.type === "question"
       ? originalQueue[state.index]
@@ -19152,7 +19259,7 @@ const MEM_STORE = {};
       if (context[0] === "mock") context[2] = "all";
       state.queueContext = JSON.stringify(context);
     }
-    if (!state.queue.length || (state.view === "quiz" && state.queueContext !== contextKey())) {
+    if (!importedPosition && (!state.queue.length || (state.view === "quiz" && state.queueContext !== contextKey()))) {
       buildQueue();
     } else {
       const startedAt = state.questionStartedAt;
